@@ -1,3 +1,4 @@
+import {styledTableWorkbook} from '@/lib/styled-table-workbook';
 import {NextRequest,NextResponse} from 'next/server';
 import * as XLSX from 'xlsx';
 import {db} from '@/lib/supabase-server';
@@ -16,10 +17,10 @@ const columns=[
 
 const norm=(v:unknown)=>String(v??'').trim();
 
-function workbook(rows:unknown[][],name:string){
+async function workbook(rows:unknown[][],name:string){
   const book=XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(book,XLSX.utils.aoa_to_sheet(rows),'Anggota');
-  return new Response(XLSX.write(book,{type:'buffer',bookType:'xlsx'}),{
+  return new Response((await styledTableWorkbook(book)) as BodyInit,{
     headers:{
       'Content-Type':'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
       'Content-Disposition':`attachment; filename="${name}"`
@@ -123,7 +124,7 @@ export async function GET(req:NextRequest){
       sheet['!cols']=header.map(v=>({wch:Math.min(40,Math.max(14,String(v).length+3))}));
       XLSX.utils.book_append_sheet(book,sheet,name);
     }
-    return new Response(XLSX.write(book,{type:'buffer',bookType:'xlsx'}),{
+    return new Response((await styledTableWorkbook(book)) as BodyInit,{
       headers:{'Content-Type':'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
       'Content-Disposition':'attachment; filename="anggota-simpul-'+status.toLowerCase()+'.xlsx"',
       'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'}

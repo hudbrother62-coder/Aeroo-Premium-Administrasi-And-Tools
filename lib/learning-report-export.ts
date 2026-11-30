@@ -1,4 +1,5 @@
 import 'server-only';
+import {styledTableWorkbook} from './styled-table-workbook';
 import * as XLSX from 'xlsx';
 import {jsPDF} from 'jspdf';
 import {spreadsheetCell} from './spreadsheet';
@@ -20,7 +21,7 @@ function sheet(rows:Row[],headers:string[]){
   out['!autofilter']={ref:XLSX.utils.encode_range({s:{r:0,c:0},e:{r:grid.length-1,c:keys.length-1}})};
   return out;
 }
-export function learningReportExport(report:LearningReport,format:'pdf'|'xlsx'){
+export async function learningReportExport(report:LearningReport,format:'pdf'|'xlsx'){
   const cleanName=report.filename.replace(/[^a-z0-9-]/gi,'-').slice(0,120);
   const headers={'Content-Disposition':'attachment; filename="'+cleanName+'.'+format+'"',
     'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'};
@@ -30,7 +31,7 @@ export function learningReportExport(report:LearningReport,format:'pdf'|'xlsx'){
     XLSX.utils.book_append_sheet(wb,sheet(summary,['Indikator','Nilai']),'Ringkasan');
     if(report.individuals)XLSX.utils.book_append_sheet(wb,sheet(report.individuals,['Nama','Hadir','Izin','Alfa','Kehadiran','Progres']),'Individu');
     XLSX.utils.book_append_sheet(wb,sheet(report.details,['Nama','Target','Nilai','Catatan']),'Detail Target');
-    return new Response(XLSX.write(wb,{bookType:'xlsx',type:'array'}) as BodyInit,{
+    return new Response((await styledTableWorkbook(wb)) as BodyInit,{
       headers:{...headers,'Content-Type':'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}});
   }
   if(report.details.length>5000)return new Response(JSON.stringify({error:'PDF melebihi 5.000 rincian. Gunakan Excel atau persempit periode.'}),{

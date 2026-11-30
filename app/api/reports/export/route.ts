@@ -1,3 +1,4 @@
+import {styledTableWorkbook} from '@/lib/styled-table-workbook';
 import {NextRequest,NextResponse} from 'next/server';
 import {attendanceReport} from '@/lib/attendance-report';
 import {spreadsheetCell} from '@/lib/spreadsheet';
@@ -54,7 +55,7 @@ export async function GET(req:NextRequest){
       XLSX.utils.book_append_sheet(wb,worksheet(d.rows as unknown as Record<string,unknown>[],['Tanggal','Kegiatan','Kategori','Hadir','Izin','Alfa','Belum absen','Total peserta','Kehadiran (%)']),'Per Kegiatan');
       XLSX.utils.book_append_sheet(wb,worksheet(d.details as unknown as Record<string,unknown>[],['Tanggal','Kegiatan','Kategori','Kelas','Peserta','Status']),'Detail Individu');
       XLSX.utils.book_append_sheet(wb,worksheet([{Keterangan:info}],['Keterangan']),'Definisi Indikator');
-      return deliver(XLSX.write(wb,{type:'array',bookType:'xlsx'}) as ArrayBuffer,
+      return deliver(await styledTableWorkbook(wb),
         'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',name+'.xlsx');
     }
     if(d.details.length>10000)return NextResponse.json({error:'Laporan Word/PDF lebih dari 10.000 catatan. Gunakan Excel atau persempit periode.'},{status:413});

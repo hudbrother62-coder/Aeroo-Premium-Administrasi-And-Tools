@@ -46,14 +46,16 @@ export async function individualRecapXlsx(recap:CombinedRecap,genderMap:Readonly
  for(const g of grouped){
   if(g.key==='UNKNOWN'&&!g.people.length)continue;
   const ws=wb.addWorksheet(g.label,{views:[{state:'frozen',xSplit:2,ySplit:4,showGridLines:false}],pageSetup});
-  [7,38,20,11,11,11,16,16,19].forEach((w,i)=>ws.getColumn(i+1).width=w);
+  const nameWidth=Math.min(64,Math.max(38,...g.people.map(p=>Math.ceil(p.name.length*1.1)+4)));
+  const classWidth=Math.min(42,Math.max(20,...g.people.map(p=>Math.ceil((p.class_name||'').length*1.1)+4)));
+  [7,nameWidth,classWidth,11,11,11,16,16,19].forEach((w,i)=>ws.getColumn(i+1).width=w);
   heading(ws,9,'SIMPUL — REKAP '+g.label.toUpperCase(),period+' | '+category+' | '+g.people.length+' peserta');
   tableRow(ws,4,['No.','Nama peserta','Kelas','Hadir','Izin','Alfa','Belum diisi','Wajib hadir','Kehadiran (%)'],'header');
   const people=[...g.people].sort((a,b)=>a.name.localeCompare(b.name,'id'));
   people.forEach((p,i)=>{
    const n=i+5;tableRow(ws,n,[i+1,p.name,p.class_name||'—',p.H,p.I,p.A,p.pending,p.H+p.I+p.A,percent(p.H,p.I,p.A)],'body');
    ws.getCell(n,9).numFmt='0.00%';
-   ws.getRow(n).height=Math.max(24,Math.ceil(p.name.length/32)*16+8);
+   ws.getRow(n).height=Math.max(24,Math.ceil(p.name.length/(nameWidth-4))*16+8,Math.ceil((p.class_name||'').length/(classWidth-4))*16+8);
    if(p.A>0){ws.getCell(n,6).fill=fill('FFFFE4E6');ws.getCell(n,6).font={name:'Aptos',size:11,bold:true,color:{argb:'FF9F1239'}};}
   });
   const n=people.length+5,tot=total(people);

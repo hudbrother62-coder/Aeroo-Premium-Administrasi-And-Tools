@@ -22,3 +22,10 @@ test('gender sheets are separate, styled, and preserve scoped status totals',asy
  }
  assert.equal(wb.getWorksheet('Ringkasan').getCell('E8').value,5);
 });
+
+test('total attendance percentage uses combined attendance counts, not average of percentages',async()=>{
+ const people=[{id:'m',name:'A',class_name:'',H:1,I:0,A:0,pending:0},{id:'f',name:'B',class_name:'',H:2,I:0,A:7,pending:0}];
+ const wb=new ExcelJS.Workbook();await wb.xlsx.load(Buffer.from(await mod.exports.individualRecapXlsx({individuals:people},new Map([['m','L'],['f','P']]),'2026-11','Kelompok')));
+ assert.equal(wb.getWorksheet('Ringkasan').getCell('H8').value,0.3);
+ assert.equal(wb.getWorksheet('Laki-laki').getCell('I6').value,1);
+});

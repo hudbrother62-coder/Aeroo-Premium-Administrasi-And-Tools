@@ -129,29 +129,35 @@ export default function AttendanceRecap({embedded=false,focusEventId='',individu
      finally{setExporting(false);}
      return;
    }
+   setExporting(true);
+   try{
    const XLSX=await import('xlsx');
+   const {downloadStyledTable}=await import('@/lib/styled-table-workbook');
    const scoped=detail==='meetings'&&meeting?meeting.summary:data?.summary;
    const h=scoped?.H||0,i=scoped?.I||0,a=scoped?.A||0,pending=scoped?.pending||0;
    const rows=detail==='meetings'&&meeting
      ?participants.map(p=>({Tanggal:meeting.date,Pertemuan:meeting.title,Nama:p.name,Kelas:p.class_name,Status:statusLabel(p.status),Keterangan:p.notes}))
-     :detail==='individual'
-     ?(data?.individuals||[]).map(p=>({Nama:p.name,Kelas:p.class_name,Hadir:p.H,Izin:p.I,Alfa:p.A,'Belum diisi':p.pending,'Wajib hadir':p.H+p.I+p.A,'Kehadiran (%)':presenceRate(p.H,p.I,p.A)??'—'}))
      :meetings.map(m=>({Tanggal:m.date,Pertemuan:m.title,Lingkup:audienceLabels[m.audience as Audience]||m.audience,Kelas:m.class_name,Peserta:m.total,Hadir:m.summary.H,Izin:m.summary.I,Alfa:m.summary.A,'Belum diisi':m.summary.pending,'Wajib hadir':m.summary.H+m.summary.I+m.summary.A,'Kehadiran (%)':presenceRate(m.summary.H,m.summary.I,m.summary.A)??'—'}));
    const wb=XLSX.utils.book_new();
    const summary=XLSX.utils.aoa_to_sheet([
-     ['SIMPUL — RINGKASAN PRESENSI'],
+     ['Indikator','Nilai'],
+     ['Laporan','SIMPUL — RINGKASAN PRESENSI'],
      ['Periode',month],['Rentang',span+' bulan'],
      ['Kategori',audience?audienceLabels[audience as Audience]||audience:'Keseluruhan'],
      ['Hadir',h],['Izin',i],['Alfa',a],['Belum diisi',pending],
      ['Wajib hadir (H+I+A)',h+i+a],
      ['Persentase kehadiran (%)',presenceRate(h,i,a)??'—'],
-     ['Catatan','Belum diisi tidak dihitung sebagai Alfa dan tidak masuk total wajib hadir hingga statusnya dicatat.']
+     ['Catatan','Status mengikuti rekap SIMPUL. Sesi historis Kelompok yang sudah dicatat menggunakan aturan Alfa efektif.']
    ]);
    summary['!cols']=[{wch:34},{wch:76}];
    XLSX.utils.book_append_sheet(wb,summary,'Ringkasan');
    const ws=XLSX.utils.json_to_sheet(rows.length?rows:[{Keterangan:'Tidak ada data untuk filter ini'}]);
+   if(!(detail==='meetings'&&meeting)&&rows.length){
+     XLSX.utils.sheet_add_aoa(ws,[['TOTAL','','','',h+i+a+pending,h,i,a,pending,h+i+a,presenceRate(h,i,a)??'—']],{origin:-1});
+   }
    XLSX.utils.book_append_sheet(wb,ws,'Rekap Presensi');
-   XLSX.writeFile(wb,'rekap-presensi-'+month+'-'+span+'bulan.xlsx');
+   await downloadStyledTable(wb,'rekap-presensi-'+month+'-'+span+'bulan.xlsx');
+   }catch(e){setError(e instanceof Error?e.message:'Ekspor gagal.');}finally{setExporting(false);}
  }
  return <div className="attendanceRecap">
    {!embedded&&<div className="pageHeader"><h1>Rekap Presensi</h1></div>}

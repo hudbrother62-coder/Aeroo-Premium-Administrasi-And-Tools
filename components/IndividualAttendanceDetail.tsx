@@ -53,13 +53,19 @@ export default function IndividualAttendanceDetail({personId}:{personId:string})
  }).toString();
  async function exportRows(){
   if(!data)return;
+  try{
   const XLSX=await import('xlsx');
+  const {downloadStyledTable}=await import('@/lib/styled-table-workbook');
   const sheet=XLSX.utils.json_to_sheet(all.map(r=>({
     Tanggal:day(r.date),Pertemuan:r.title,Kewajiban:'Terdaftar pada pertemuan',
     Status:label(r.status),Keterangan:r.notes||'',Lingkup:r.audience,Kelas:r.class_name
   })));
-  const book=XLSX.utils.book_new();XLSX.utils.book_append_sheet(book,sheet,'Detail Individu');
-  XLSX.writeFile(book,'rekap-individu-'+params.month+'-'+params.span+'bulan.xlsx');
+  const book=XLSX.utils.book_new();
+  const person=data.person,wajib=person.H+person.I+person.A;
+  XLSX.utils.book_append_sheet(book,XLSX.utils.aoa_to_sheet([['Indikator','Nilai'],['Nama',person.name],['Periode',params.month],['Rentang',params.span+' bulan'],['Hadir',person.H],['Izin',person.I],['Alfa',person.A],['Belum diisi',person.pending],['Wajib hadir',wajib],['Total kehadiran (%)',wajib?person.H/wajib*100:'—']]),'Ringkasan');
+  XLSX.utils.book_append_sheet(book,sheet,'Detail Individu');
+  await downloadStyledTable(book,'rekap-individu-'+params.month+'-'+params.span+'bulan.xlsx');
+  }catch(e){setError(e instanceof Error?e.message:'Ekspor gagal.');}
  }
  return <div className="attendanceIndividualReport">
    <div className="attendanceIndividualHeader"><Link href={back} className="btn ghost"><ArrowLeft size={17}/> Kembali ke daftar</Link>
