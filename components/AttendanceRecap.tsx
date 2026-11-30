@@ -40,6 +40,7 @@ export default function AttendanceRecap({embedded=false,focusEventId='',individu
  const [participants,setParticipants]=useState<Participant[]>([]);
  const [participantsLoading,setParticipantsLoading]=useState(false);
  const [participantsError,setParticipantsError]=useState('');
+ const [exporting,setExporting]=useState(false);
 
  useEffect(()=>{if(focusEventId){setMeetingId(focusEventId);setDetail('meetings');const selectedMonth=new URLSearchParams(window.location.search).get('month');if(selectedMonth&&/^\d{4}-(0[1-9]|1[0-2])$/.test(selectedMonth))setMonth(selectedMonth);}},[focusEventId]);
  useEffect(()=>{let live=true;
@@ -111,6 +112,23 @@ export default function AttendanceRecap({embedded=false,focusEventId='',individu
  const shares=attendanceShares(data?.summary.H||0,data?.summary.I||0,data?.summary.A||0);
  const statuses=[{id:'H',label:'Hadir',value:data?.summary.H||0,percentage:shares?.[0]},{id:'I',label:'Izin',value:data?.summary.I||0,percentage:shares?.[1]},{id:'A',label:'Alfa',value:data?.summary.A||0,percentage:shares?.[2]},{id:'pending',label:'Belum diisi',value:data?.summary.pending||0,percentage:null}];
  async function exportExcel(){
+   if(detail==='individual'){
+     setExporting(true);
+     try{
+       const params=new URLSearchParams({month,span:String(span)});
+       if(audience)params.set('audience',audience);
+       if(audience==='CABERAWIT'&&classId)params.set('class_id',classId);
+       const res=await fetch('/api/attendance/recap/export?'+params.toString(),{cache:'no-store'});
+       if(!res.ok){const result=await res.json();throw Error(result.error||'Ekspor gagal.');}
+       const url=URL.createObjectURL(await res.blob());
+       const a=document.createElement('a');
+       a.href=url;a.download='simpul-rekap-individu-'+month+'-'+span+'bulan.xlsx';
+       document.body.appendChild(a);a.click();a.remove();
+       setTimeout(()=>URL.revokeObjectURL(url),1000);
+     }catch(e){setError(e instanceof Error?e.message:'Ekspor gagal.');}
+     finally{setExporting(false);}
+     return;
+   }
    const XLSX=await import('xlsx');
    const scoped=detail==='meetings'&&meeting?meeting.summary:data?.summary;
    const h=scoped?.H||0,i=scoped?.I||0,a=scoped?.A||0,pending=scoped?.pending||0;
@@ -137,7 +155,7 @@ export default function AttendanceRecap({embedded=false,focusEventId='',individu
  }
  return <div className="attendanceRecap">
    {!embedded&&<div className="pageHeader"><h1>Rekap Presensi</h1></div>}
-   <div className="attendancePanelHead attendanceRecapHead"><div><h2>Analisis Presensi</h2></div><div className="row"><button type="button" className="btn ghost" onClick={()=>setReload(v=>v+1)} disabled={loading}><RefreshCw size={16}/> Muat ulang</button><button type="button" className="btn ghost" onClick={()=>void exportExcel()} disabled={!data||loading||(detail==='meetings'&&!!meeting&& (participantsLoading||!!participantsError))}><Download size={16}/> Ekspor Excel</button></div></div>
+   <div className="attendancePanelHead attendanceRecapHead"><div><h2>Analisis Presensi</h2></div><div className="row"><button type="button" className="btn ghost" onClick={()=>setReload(v=>v+1)} disabled={loading}><RefreshCw size={16}/> Muat ulang</button><button type="button" className="btn ghost" onClick={()=>void exportExcel()} disabled={!data||loading||exporting||(detail==='meetings'&&!!meeting&& (participantsLoading||!!participantsError))}><Download size={16}/> {exporting?'Mengekspor…':'Ekspor Excel'}</button></div></div>
    <section className="attendanceFilters attendanceRecapFilters attendancePeriodFilters">
     <label>Periode<input className="input" aria-label="Bulan rekap" type="month" value={month} onChange={e=>{setMonth(e.target.value);setMeetingId('');}}/></label>
     <label>Rentang<select className="select" aria-label="Rentang rekap" value={span} onChange={e=>{setSpan(Number(e.target.value) as 1|3|6);setMeetingId('');}}>
