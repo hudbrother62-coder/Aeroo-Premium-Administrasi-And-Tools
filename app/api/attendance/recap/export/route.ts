@@ -37,6 +37,14 @@ export async function GET(req:NextRequest){
     if(error)throw Error('Data jenis kelamin tidak dapat dimuat.');
     for(const p of data||[])genderMap.set(p.id,reportGender(p.gender));
    }
+   // Historical identities remain historical; use only confirmed classifications
+   // from the protected registry, limited to identities in the scoped recap.
+   const legacyIds=recap.individuals.map(p=>p.id).filter(id=>id.startsWith('legacy:KELOMPOK:'));
+   for(let offset=0;offset<legacyIds.length;offset+=100){
+    const {data,error}=await s.from('attendance_legacy_gender').select('recap_id,gender').in('recap_id',legacyIds.slice(offset,offset+100));
+    if(error)throw Error('Data jenis kelamin riwayat tidak dapat dimuat.');
+    for(const p of data||[])genderMap.set(p.recap_id,reportGender(p.gender));
+   }
   }
   const period=months[0]===month?month:months[0]+' s.d. '+month;
   const bytes=await individualRecapXlsx(recap,genderMap,period,labels[audience]||'Keseluruhan');
