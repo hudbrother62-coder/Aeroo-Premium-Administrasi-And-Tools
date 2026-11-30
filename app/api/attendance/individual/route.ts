@@ -35,6 +35,16 @@ export async function GET(req:NextRequest){
   const full=mergeRecapMonths(authorizedMonths);
   const person=full.individuals.find(row=>row.id===personId);
   if(!person)return NextResponse.json({error:'Peserta tidak ditemukan pada rekap yang diizinkan.'},{status:404});
+  // Use the same scoped effective status and roster as the aggregate RPC.
+  const obligations=new Map<string,Status>();
+  let hasScopedObligations=false;
+  for(const selectedMonth of authorizedMonths){
+   const scoped=selectedMonth.individuals.find(row=>row.id===personId) as (MonthlyRecap['individuals'][number]&{obligations?:Record<string,Status>})|undefined;
+   if(scoped?.obligations){
+    hasScopedObligations=true;
+    for(const [recordId,status] of Object.entries(scoped.obligations))obligations.set(recordId,status);
+   }
+  }
   const eventIds=[...new Set(full.meetings.map(m=>m.id))];
   if(eventIds.length>250)return NextResponse.json({error:'Terlalu banyak pertemuan, persempit filter.'},{status:400});
   if(!eventIds.length)return NextResponse.json({person,meetings:[]},{headers:{'Cache-Control':'private, no-store'}});
@@ -49,13 +59,13 @@ export async function GET(req:NextRequest){
   const eventMap=new Map(full.meetings.map(m=>[m.id,m]));
   const sorted= (rows||[]).flatMap(record=>{
    const event=eventMap.get(record.event_id);
-   if(!event)return [];
+   if(!event||(hasScopedObligations&&!obligations.has(record.id)))return [];
    const stable=record.member_id||legacyIdentity(event.audience,record.member_name_snapshot||'');
    if(stable!==personId)return [];
    return [{
     id:record.id,event_id:record.event_id,date:event.date,title:event.title,
     audience:event.audience,class_name:record.class_name_snapshot||event.class_name||'',
-    status:(record.status==='H'||record.status==='I'||record.status==='A'?record.status:null) as Status,
+    status:hasScopedObligations?(obligations.get(record.id)??null):(record.status==='H'||record.status==='I'||record.status==='A'?record.status:null) as Status,
     notes:record.notes||'',obligation:true as const
    }];
   }).sort((a,b)=>b.date.localeCompare(a.date)||a.title.localeCompare(b.title));
