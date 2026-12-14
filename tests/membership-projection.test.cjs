@@ -8,3 +8,5 @@ test('general members have no synthetic program and positions do not become lear
  assert.equal(typeof d.projectMember,'function');const p=d.projectMember({member_memberships:[{category_id:'p',active:true,categories:{slug:'pengurus',name:'Pengurus'}}]},'2026-10-05');assert.equal(p.member_categories.length,0);assert.equal(p.class_id,null);
 });
 test('a dated closed membership remains eligible inside its historical interval',()=>{assert.equal(d.effectiveMembership({active:false,valid_from:'2026-01-01',valid_to:'2026-10-11'},'2026-10-05'),true);assert.equal(d.effectiveMembership({active:false,valid_from:'2026-01-01'},'2026-10-05'),false)});
+
+test('explicit Kelompok membership is a program without a learning class or level',()=>{const p=d.projectMember({member_memberships:[{id:'g',category_id:'k',active:true,valid_from:'2026-12-14',categories:{slug:'kelompok',name:'Kelompok'}}]},'2026-12-14');assert.equal(d.programSlugs.includes('kelompok'),true);assert.equal(p.member_categories.length,1);assert.equal(p.member_categories[0].categories.slug,'kelompok');assert.equal(p.class_id,null);assert.equal(p.level_id,null);});

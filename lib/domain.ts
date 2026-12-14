@@ -17,7 +17,7 @@ export function latestProgressRows<T extends {created_at?:string;journal_date?:s
 
 export function effectiveMembership(m:any,date=jakartaDate()){return (!m.valid_from||m.valid_from<=date)&&(!m.valid_to||m.valid_to>=date)&&(!m.ended_on||m.ended_on>date)&&(m.active!==false||!!m.ended_on||!!m.valid_to)}
 
-export const programSlugs=['caberawit','muda-mudi','ibu-ibu'];
+export const programSlugs=['caberawit','muda-mudi','ibu-ibu','kelompok'];
 export function projectMember<T extends {member_memberships?:any[]}>(person:T,date=jakartaDate()){
  const memberships=(person.member_memberships||[]).map(m=>({...m,effective:effectiveMembership(m,date)}));
  const programs=memberships.filter(m=>m.effective&&programSlugs.includes(m.categories?.slug));

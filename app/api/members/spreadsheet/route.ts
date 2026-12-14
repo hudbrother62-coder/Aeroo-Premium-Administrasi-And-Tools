@@ -79,7 +79,7 @@ export async function GET(req:NextRequest){
       ...items.map((p:any)=>{
         const all=p.member_memberships||[];
         const mm=all.filter((m:any)=>effectiveMembership(m));
-        const programs=mm.filter((m:any)=>['caberawit','muda-mudi','ibu-ibu'].includes(m.categories?.slug));
+        const programs=mm.filter((m:any)=>['caberawit','muda-mudi','ibu-ibu','kelompok'].includes(m.categories?.slug));
         const learning=programs.find((m:any)=>['caberawit','muda-mudi'].includes(m.categories?.slug));
         return [
           p.id,p.revision,p.name,p.gender,p.birth_place,p.birth_date,p.phone,p.address,
@@ -194,7 +194,7 @@ export async function POST(req:NextRequest){
           .filter(Boolean);
         const selected=categoryNames.map(n=>
           cats.find(c=>
-            ['caberawit','muda-mudi','ibu-ibu'].includes(c.slug) &&
+            ['caberawit','muda-mudi','ibu-ibu','kelompok'].includes(c.slug) &&
             (c.name.toLowerCase()===n||c.slug===n)
           )
         );
@@ -213,8 +213,8 @@ export async function POST(req:NextRequest){
         if(norm(row['Keikutsertaan JSON'])){
           memberships=JSON.parse(norm(row['Keikutsertaan JSON']));
           if(!Array.isArray(memberships))throw Error('JSON keikutsertaan harus berupa daftar');
-          if(memberships.some((m:any)=>!cats.some(c=>c.id===m.category_id&&['caberawit','muda-mudi','ibu-ibu'].includes(c.slug)))){
-            throw Error('Keikutsertaan hanya boleh Caberawit, Muda-Mudi, atau Ibu-Ibu');
+          if(memberships.some((m:any)=>!cats.some(c=>c.id===m.category_id&&['caberawit','muda-mudi','ibu-ibu','kelompok'].includes(c.slug)))){
+            throw Error('Keikutsertaan hanya boleh Kelompok, Caberawit, Muda-Mudi, atau Ibu-Ibu');
           }
         }else{
           if(!selected.length||selected.some(c=>!c))throw Error('Program tidak valid');
