@@ -9,6 +9,12 @@ const m=new Module(p);m.filename=p;m.paths=module.paths;
 const old=m.require.bind(m);
 m.require=name=>{
   if(name==='server-only')return {};
+  if(name==='./styled-table-workbook'){
+    const filename=require('node:path').resolve('lib/styled-table-workbook.ts');
+    const dep=new Module(filename,module);dep.filename=filename;dep.paths=Module._nodeModulePaths(require('node:path').dirname(filename));
+    dep._compile(ts.transpileModule(fs.readFileSync(filename,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,esModuleInterop:true}}).outputText,filename);
+    return dep.exports;
+  }
   if(name==='./spreadsheet')return {spreadsheetCell:v=>/^[=+\-@\t\r]/.test(String(v))?"'"+v:String(v)};
   return old(name);
 };
@@ -23,7 +29,7 @@ const report={
   filename:'laporan-caberawit-uji',
 };
 test('learning Excel export is a readable workbook with complete summary and detail sheets',async()=>{
-  const response=learningReportExport(report,'xlsx');
+  const response=await learningReportExport(report,'xlsx');
   assert.equal(response.status,200);
   const bytes=Buffer.from(await response.arrayBuffer());
   const wb=XLSX.read(bytes,{type:'buffer'});
@@ -32,7 +38,7 @@ test('learning Excel export is a readable workbook with complete summary and det
   assert.equal(XLSX.utils.sheet_to_json(wb.Sheets['Ringkasan']).length,2);
 });
 test('learning PDF export has correct content type and valid PDF signature',async()=>{
-  const response=learningReportExport(report,'pdf');
+  const response=await learningReportExport(report,'pdf');
   assert.equal(response.status,200);
   assert.equal(response.headers.get('content-type'),'application/pdf');
   const bytes=Buffer.from(await response.arrayBuffer());
