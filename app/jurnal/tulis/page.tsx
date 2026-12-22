@@ -45,6 +45,16 @@ export default function TulisJurnal(){
   const [proposal,setProposal]=useState('');
   const [decisions,setDecisions]=useState('');
   const [meetingNotes,setMeetingNotes]=useState('');
+  const [pic,setPic]=useState('');
+  const [deadline,setDeadline]=useState('');
+  const [execution,setExecution]=useState('');
+  const [presenter,setPresenter]=useState('');
+  const [responsible,setResponsible]=useState('');
+  const [additionalPresenters,setAdditionalPresenters]=useState('');
+  const [extended,setExtended]=useState({implementation:'',evaluation:'',documentation:'',purpose:'',theme:'',improvement_plan:''});
+  const [achievement,setAchievement]=useState('');
+  const [result,setResult]=useState('');
+  const [generalNotes,setGeneralNotes]=useState('');
   const [material,setMaterial]=useState('');
   const [summary,setSummary]=useState('');
   const [obstacles,setObstacles]=useState('');
@@ -127,7 +137,7 @@ export default function TulisJurnal(){
   async function save(){
     if(saving||!scopes.includes(scope))return;
     if(!date){setError('Pilih tanggal jurnal.');return;}
-    if(isMeeting&&!proposal.trim()&&!decisions.trim()&&!meetingNotes.trim()){setError('Isi usulan, keputusan, atau catatan musyawarah.');return;}
+    if(isMeeting&&!proposal.trim()&&!summary.trim()&&!decisions.trim()&&!meetingNotes.trim()){setError('Isi usulan, ringkasan, keputusan, atau catatan musyawarah.');return;}
     if(!isMeeting&&!summary.trim()&&!material.trim()){setError('Tuliskan isi jurnal atau materi kegiatan terlebih dahulu.');return;}
     if(startedAt&&endedAt&&startedAt===endedAt){setError('Jam mulai dan selesai tidak boleh sama.');return;}
     if(fromAgenda&&!selectedAgenda){setError('Pilih agenda khusus terlebih dahulu.');return;}
@@ -142,23 +152,27 @@ export default function TulisJurnal(){
       const body={
         journal_kind:kind,journal_date:date,title:title.trim()||(minutesMode?'Musyawarah '+meetingType+' - '+date:'Jurnal '+(selectedAgenda?.title||availableActivities.find(a=>a.id===activityId)?.name||journalKinds.find(x=>x.value===kind)?.label||'kegiatan')+' - '+date),
         event_id:e?.id||null,agenda_id:e?.agenda_id||selectedAgenda?.id||null,class_id:linkedClass||null,activity_type_id:e?.activity_type_id||selectedAgenda?.activity_type_id||activityId||null,
+        person_in_charge:responsible.trim()||null,
         started_at:startedAt||null,ended_at:endedAt||null,
         material:isMeeting?null:material.trim()||null,
-        summary:isMeeting?proposal.trim()||null:summary.trim()||null,
+        summary:summary.trim()||null,
         decisions:isMeeting?decisions.trim()||null:null,
-        notes:isMeeting?meetingNotes.trim()||null:null,
+        notes:(isMeeting?meetingNotes:generalNotes).trim()||null,
+        result:isMeeting?null:result.trim()||null,
+        achievement:isMeeting?null:achievement.trim()||null,
+        improvement_plan:isMeeting?null:extended.improvement_plan.trim()||null,
         obstacles:isMeeting?null:obstacles.trim()||null,
         follow_up:isMeeting?null:followUp.trim()||null,
-        assessment:{free_form:true,source:'TEACHER_TEXT',meeting_minutes:isMeeting,meeting_type:minutesMode?meetingType:null,proposal:isMeeting?proposal.trim():null,class_assessment:{level_id:classroom?.level_id||null}},
+        assessment:{free_form:true,source:'TEACHER_TEXT',presenter:presenter.trim()||null,presenters:additionalPresenters.split(/\r?\n/).map(v=>v.trim()).filter(Boolean),implementation:extended.implementation.trim()||null,evaluation:extended.evaluation.trim()||null,documentation:extended.documentation.trim()||null,purpose:extended.purpose.trim()||null,theme:extended.theme.trim()||null,meeting_minutes:isMeeting,meeting_type:minutesMode?meetingType:null,proposal:isMeeting?proposal.trim():null,pic:isMeeting?pic.trim()||null:null,deadline:isMeeting?deadline||null:null,execution:isMeeting?execution.trim()||null:null,class_assessment:{level_id:classroom?.level_id||null}},
         progress:[],revision:0,state:'COMPLETED'
       };
       // Meeting notes have no attendance/agenda dependency; keep the established linkage for all ordinary journals.
       if(minutesMode){body.event_id=null;body.agenda_id=null;body.class_id=null;body.activity_type_id=null;}
       const response=await fetch('/api/journals',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)});
-      const result=await response.json();if(!response.ok)throw Error(result.error||'Jurnal gagal disimpan.');
-      if(!result.id)throw Error('Respons penyimpanan belum memberi ID. Periksa riwayat sebelum mengulangi.');
-      setSavedId(result.id);
-      if(!isMeeting)await analyze(result.id);
+      const saved=await response.json();if(!response.ok)throw Error(saved.error||'Jurnal gagal disimpan.');
+      if(!saved.id)throw Error('Respons penyimpanan belum memberi ID. Periksa riwayat sebelum mengulangi.');
+      setSavedId(saved.id);
+      if(!isMeeting)await analyze(saved.id);
     }catch(e){setError((e as Error).message)}finally{setSaving(false)}
   }
   if(!ready)return <div className="fj-shell"><div className="card section">Memuat formulir jurnal…</div></div>;
@@ -184,19 +198,37 @@ export default function TulisJurnal(){
       </div>}
       <label className="fj-field">Judul<input value={title} onChange={e=>setTitle(e.target.value)} placeholder="Judul kegiatan"/></label>
       <div className="fj-row">
-        <label>Jam mulai<input type="time" value={startedAt} onChange={e=>setStartedAt(e.target.value)}/></label>
+        <label>Penanggung jawab kegiatan<input maxLength={200} value={responsible} onChange={e=>setResponsible(e.target.value)}/></label><label>Pemateri<input maxLength={200} value={presenter} onChange={e=>setPresenter(e.target.value)}/></label><label>Jam mulai<input type="time" value={startedAt} onChange={e=>setStartedAt(e.target.value)}/></label>
         <label>Jam selesai<input type="time" value={endedAt} onChange={e=>setEndedAt(e.target.value)}/></label>
       </div>
+      <details className="fj-optional"><summary>Informasi tambahan kegiatan</summary>
+        <label className="fj-field">Pemateri tambahan<textarea rows={2} value={additionalPresenters} onChange={e=>setAdditionalPresenters(e.target.value)} placeholder="Satu nama per baris"/></label>
+        <label className="fj-field">Tema<input value={extended.theme} onChange={e=>setExtended(v=>({...v,theme:e.target.value}))}/></label>
+        <label className="fj-field">Tujuan<textarea value={extended.purpose} onChange={e=>setExtended(v=>({...v,purpose:e.target.value}))}/></label>
+        <label className="fj-field">Pelaksanaan<textarea value={extended.implementation} onChange={e=>setExtended(v=>({...v,implementation:e.target.value}))}/></label>
+        <label className="fj-field">Evaluasi<textarea value={extended.evaluation} onChange={e=>setExtended(v=>({...v,evaluation:e.target.value}))}/></label>
+        <label className="fj-field">Dokumentasi (tautan)<input inputMode="url" value={extended.documentation} onChange={e=>setExtended(v=>({...v,documentation:e.target.value}))}/></label>
+      </details>
       {isMeeting?<>
         <label className="fj-field">Usulan<textarea rows={3} value={proposal} onChange={e=>setProposal(e.target.value)} placeholder="Usulan yang disampaikan"/></label>
+        <label className="fj-field">Ringkasan<textarea rows={3} value={summary} onChange={e=>setSummary(e.target.value)}/></label>
         <label className="fj-field">Keputusan<textarea rows={3} value={decisions} onChange={e=>setDecisions(e.target.value)} placeholder="Keputusan musyawarah"/></label>
         <label className="fj-field">Catatan<textarea rows={4} value={meetingNotes} onChange={e=>setMeetingNotes(e.target.value)} placeholder="Catatan penting"/></label>
+        <div className="fj-row">
+          <label>PIC keputusan<input value={pic} onChange={e=>setPic(e.target.value)}/></label>
+          <label>Tenggat<input type="date" value={deadline} onChange={e=>setDeadline(e.target.value)}/></label>
+        </div>
+        <label className="fj-field">Pelaksanaan keputusan<textarea rows={2} value={execution} onChange={e=>setExecution(e.target.value)}/></label>
       </>:<>
         <label className="fj-field">Materi<textarea rows={2} value={material} onChange={e=>setMaterial(e.target.value)} placeholder="Materi kegiatan"/></label>
-        <label className="fj-field"><strong>Catatan kegiatan</strong><textarea rows={7} value={summary} onChange={e=>setSummary(e.target.value)} placeholder="Isi jurnal"/></label>
+        <label className="fj-field"><strong>Ringkasan</strong><textarea rows={7} value={summary} onChange={e=>setSummary(e.target.value)} placeholder="Isi jurnal"/></label>
         <details className="fj-optional"><summary>Tambahan</summary>
+          <label className="fj-field">Hasil<textarea rows={2} value={result} onChange={e=>setResult(e.target.value)}/></label>
+          <label className="fj-field">Capaian<textarea rows={2} value={achievement} onChange={e=>setAchievement(e.target.value)}/></label>
           <label className="fj-field">Kendala<textarea rows={2} value={obstacles} onChange={e=>setObstacles(e.target.value)} placeholder="Kendala"/></label>
-          <label className="fj-field">Rencana tindak lanjut<textarea rows={2} value={followUp} onChange={e=>setFollowUp(e.target.value)} placeholder="Tindak lanjut"/></label>
+          <label className="fj-field">Tindak lanjut<textarea rows={2} value={followUp} onChange={e=>setFollowUp(e.target.value)} placeholder="Tindak lanjut"/></label>
+          <label className="fj-field">Rencana perbaikan<textarea rows={2} value={extended.improvement_plan} onChange={e=>setExtended(v=>({...v,improvement_plan:e.target.value}))}/></label>
+          <label className="fj-field">Catatan<textarea rows={2} value={generalNotes} onChange={e=>setGeneralNotes(e.target.value)}/></label>
         </details>
       </>}
       {error&&<div className="fj-error" role="alert">{error}</div>}
@@ -212,7 +244,7 @@ export default function TulisJurnal(){
         {analysis.suggestion&&<p className="fj-suggestion"><strong>Saran tindak lanjut:</strong> {analysis.suggestion}</p>}
         
       </div>}
-      <div className="fj-actions"><Link className="fj-secondary" href={minutesMode?"/notulensi?month="+date.slice(0,7)+"&type="+encodeURIComponent(meetingType):"/jurnal/hasil/"+savedId}>{minutesMode?"Lihat notulensi":"Lihat hasil dan AI"}</Link><Link className="fj-secondary" href={minutesMode?'/notulensi':'/jurnal/riwayat'}>Riwayat</Link><Link className="fj-primary" href={minutesMode?'/jurnal/tulis?mode=notulensi':'/jurnal/tulis'}>{minutesMode?'Buat notulensi lagi':'Tulis jurnal baru'}</Link></div>
+      <div className="fj-actions"><Link className="fj-secondary" href={'/jurnal/hasil/'+encodeURIComponent(savedId)}>Pratinjau cetak jurnal</Link>{(['xlsx','pdf','docx'] as const).map((format)=> <a key={format} className="fj-secondary" href={'/api/journals/'+encodeURIComponent(savedId)+'/export?format='+format}>Unduh {format==='xlsx'?'Excel':format==='docx'?'Word':'PDF'}</a>)}<Link className="fj-secondary" href={minutesMode?"/notulensi?month="+date.slice(0,7)+"&type="+encodeURIComponent(meetingType):"/jurnal/hasil/"+savedId}>{minutesMode?"Lihat notulensi":"Lihat hasil dan AI"}</Link><Link className="fj-secondary" href={minutesMode?'/notulensi':'/jurnal/riwayat'}>Riwayat</Link><Link className="fj-primary" href={minutesMode?'/jurnal/tulis?mode=notulensi':'/jurnal/tulis'}>{minutesMode?'Buat notulensi lagi':'Tulis jurnal baru'}</Link></div>
     </section>}
   </main>;
 }

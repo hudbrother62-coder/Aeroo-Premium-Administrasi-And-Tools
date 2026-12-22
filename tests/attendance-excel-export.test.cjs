@@ -24,7 +24,8 @@ test('monthly and meeting exports use recorded status and linked journals',()=>{
   assert.match(route,/\.in\('event_id',eventIds\.slice/);
   assert.match(route,/XLSX\.utils\.book_append_sheet\(wb,wsJournal,'Jurnal'\)/);
   assert.match(route,/XLSX\.utils\.book_append_sheet\(wb,makeSheet\(attendance/);
-  assert.match(route,/j\.assessment/);
+  assert.match(route,/journalReportFields\(j/);
+  assert.match(fs.readFileSync('lib/journal-report.ts','utf8'),/j\.assessment/);
   assert.match(route,/\.split\(\/\\r\\n\|\\r\|\\n\|\\t\/g\)/);
   assert.match(route,/X-Content-Type-Options/);
   assert.match(route,/!.*validId\(eventId\)/);

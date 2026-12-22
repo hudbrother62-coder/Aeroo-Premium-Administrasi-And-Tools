@@ -1,3 +1,4 @@
+import {journalReportFields,journalReportSelect} from '@/lib/journal-report';
 import {NextRequest,NextResponse} from 'next/server';
 import * as XLSX from 'xlsx';
 import {db} from '@/lib/supabase-server';
@@ -66,27 +67,7 @@ function appendField(out:(string|number)[][],event:EventRow,journal:JournalRow,l
   ]));
 }
 function addJournal(out:(string|number)[][],event:EventRow,j:JournalRow){
-  const assessment=j.assessment&&typeof j.assessment==='object'&&!Array.isArray(j.assessment)
-    ?j.assessment as Record<string,unknown>:{};
-  const fields:[string,unknown][]=[
-    ['Jenis Jurnal',j.journal_kind],['Jam Mulai',j.started_at?.slice(0,5)],
-    ['Jam Selesai',j.ended_at?.slice(0,5)],['Pemateri',assessment.presenter],
-    ['Pemateri Tambahan',Array.isArray(assessment.presenters)?assessment.presenters.join('\n'):null],
-    ['Materi',j.material],['Isi / Catatan Kegiatan',j.summary],
-    ['Hasil',j.result],['Capaian',j.achievement],
-    ['Rencana Perbaikan',j.improvement_plan],['Kendala',j.obstacles],
-    ['Tindak Lanjut',j.follow_up],['Usulan',assessment.proposal],
-    ['Keputusan',j.decisions],['Catatan',j.notes],
-    ['Pelaksanaan',assessment.implementation],['Evaluasi',assessment.evaluation],
-  ];
-  fields.forEach(([label,value])=>appendField(out,event,j,label,value));
-  if(Array.isArray(assessment.materials)){
-    assessment.materials.forEach((value,index)=>{
-      const m=value&&typeof value==='object'?value as Record<string,unknown>:{};
-      appendField(out,event,j,'Rincian Materi '+(index+1),
-        [m.topic,m.page?'Halaman '+m.page:null,m.status,m.note].filter(Boolean).join(' — '));
-    });
-  }
+  journalReportFields(j).forEach(([label,value])=>appendField(out,event,j,label,value));
 }
 function addAttendanceRows(out:(string|number)[][],merges:XLSX.Range[],event:EventRow,gender:Map<string,string>){
   const records=[...(event.attendance_records||[])].sort((a,b)=>
@@ -184,7 +165,7 @@ export async function GET(req:NextRequest){
     for(let i=0;i<eventIds.length;i+=60){
       for(let offset=0;offset<2000;offset+=200){
         const {data,error}=await s.from('journals')
-          .select('id,event_id,title,journal_date,journal_kind,started_at,ended_at,material,summary,result,achievement,improvement_plan,decisions,notes,obstacles,follow_up,assessment')
+          .select(journalReportSelect)
           .in('event_id',eventIds.slice(i,i+60)).neq('state','ARCHIVED')
           .order('journal_date',{ascending:true}).order('id',{ascending:true})
           .range(offset,offset+199);
