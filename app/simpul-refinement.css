@@ -1,0 +1,47 @@
+/* Simpul surface refinement — no new fonts, imagery, or client libraries. */
+:root{--bg:#f3f5f8;--surface:#fff;--surface-2:#f6f7fa;--surface-3:#e8edf3;--text:#172238;--muted:#516076;--muted-2:#64738a;--border:#dce2eb;--primary:#5541c6;--primary-2:#2667b0;--primary-3:#177e8a;--primary-soft:#eeebfc;--primary-on:#fff;--teal:#5541c6;--teal-soft:#eeebfc;--success:#187956;--warning:#99600a;--danger:#b33448;--shadow:0 2px 8px #15243c0b;--shadow-lg:0 12px 32px #15243c20;--brand-gradient:#5541c6}
+html[data-theme="dark"]{--bg:#101827;--surface:#172235;--surface-2:#1c293e;--surface-3:#26354c;--text:#f0f3f9;--muted:#bdc8da;--muted-2:#a5b4ca;--border:#35445d;--primary:#b6a9ff;--primary-on:#172238;--primary-2:#88bcfb;--primary-3:#80d8df;--primary-soft:#2d3054;--success:#67c6a0;--warning:#e8bd6c;--danger:#f39bab;--teal:#b6a9ff;--teal-soft:#2d3054;--shadow:0 2px 8px #0002;--shadow-lg:0 12px 32px #0004;--brand-gradient:#b6a9ff}
+body{background:var(--bg)!important}
+.card,.metricCard,.toolbar,.item,.statCard,.quickAction{background:var(--surface);box-shadow:none;border-radius:10px}
+.btn{border-radius:8px;font-weight:650;transition:background-color .15s,border-color .15s}
+.btn:not(.secondary):not(.ghost):not(.danger):not(.outline):not(:disabled),.viewerLoginButton{background:var(--primary)!important;color:var(--primary-on)!important}
+.btn:disabled,.loginSubmit:disabled{background:var(--surface-3)!important;color:var(--muted)!important;border-color:var(--border)!important;opacity:1!important;cursor:not-allowed}
+.input,.select,.textarea{border-radius:8px;color:var(--text);font-size:14px;min-height:44px}
+input::placeholder,textarea::placeholder{color:var(--muted-2)}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+.desktopSidebar,.mobileDrawer{background:var(--surface)!important;box-shadow:none}
+.desktopSidebar .navItem,.mobileDrawer .navItem{font-size:13px;min-height:40px;border-radius:7px}
+.navGroupLabel{font-size:10px!important;letter-spacing:.075em;font-weight:650}
+.navGroup{margin-top:8px}
+.agendaSidebarGroup:not(.activeGroup) .agendaSidebarLinks{display:none}
+.navItem .navIcon{background:none;box-shadow:none}
+.viewerAccessInfo{border:1px solid var(--border);background:var(--surface-2);color:var(--text)!important;border-radius:8px;padding:12px}
+.viewerAccessInfo small{font-size:12px;color:var(--muted)!important;line-height:1.5;white-space:normal}
+.viewerAccessInfo strong{font-size:13px}
+.viewerLoginButton{display:flex;justify-content:center;min-height:44px;border-radius:8px;font-size:14px}
+.headerLogin{background:var(--primary)!important;color:var(--primary-on)!important;border:1px solid transparent!important;border-radius:8px!important;min-height:44px;padding:0 13px;display:inline-flex;align-items:center;gap:6px}
+.loginPage{min-height:100dvh;background:var(--bg)!important}
+.loginBrandPanel{background:#17243f!important}
+.loginBrandPanel:before,.loginBrandPanel:after,.loginPanel:before,.loginOrb{display:none!important}
+.loginBrandContent{width:min(480px,82%);border-left:3px solid #59cad4;padding-left:28px}
+.loginLogo{margin-bottom:36px}
+.loginLogo img,.loginCardBrand img{box-shadow:none;border-radius:10px}
+.loginBrandContent h2{font-size:clamp(36px,4.3vw,63px);line-height:1.08;letter-spacing:-.045em;margin-bottom:18px;font-weight:650}
+.loginBrandDescription{font-size:16px;color:#c1cbdd;line-height:1.65;max-width:360px}
+.loginPanel{background:var(--bg)!important}
+.loginCard{border-radius:12px!important;box-shadow:none!important;gap:18px!important;padding:30px!important;border:1px solid var(--border)}
+.loginCard label{font-weight:650;font-size:13px;color:var(--text)}
+.loginCardBrand span,.loginCard p{font-size:13px;line-height:1.5}
+.loginSecurity{color:var(--muted);font-size:12px}
+.loginSubmit{min-height:48px!important;font-size:14px}
+.viewerBackLink{min-height:44px;display:flex;align-items:center;justify-content:center;font-size:13px;color:var(--muted)}
+.passwordToggle{min-height:44px;min-width:44px}
+.table th{color:var(--muted);font-size:12px}
+.table td{font-size:13px}
+@media(max-width:979px){.publicShell .mobileBottomNav{display:none}.publicShell .mobileDrawer .viewerLoginButton{display:none}.publicShell .pageContent{padding-bottom:24px}.mobileHeader{box-shadow:none;background:var(--surface);height:51px}.mobileMenuButton,.headerTheme{width:44px!important;height:44px!important}.mobileBottomNav{border-radius:10px!important;box-shadow:0 4px 16px #13263c18;background:var(--surface)}.mobileBottomNav .navItem,.bottomNavMore{min-height:48px}.pageContent{padding-inline:14px}.mobileQuickFab{background:var(--primary)!important;color:var(--primary-on)!important}.formGrid input:not([type=checkbox]),.formGrid select,.formGrid textarea,.loginCard .input{font-size:16px}.loginPanel{padding:20px 16px;min-height:100dvh}.loginCard{padding:22px!important;gap:16px!important}.responsiveTable td:before{font-size:11px;line-height:1.35}.responsiveTable td{font-size:13px}.simDashboard{padding-bottom:12px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}}
+@media(max-width:979px){.appShell:has(.fj-entry) .mobileQuickFab,.appShell:has(.journalEntryForm) .mobileQuickFab{display:none}}
+.loginBrandPanel .loginLogo img{width:78px;height:78px;flex:none;filter:none;object-fit:contain}
+.loginCard .loginSubmit:disabled{background:var(--surface-3)!important;color:var(--muted)!important;border:1px solid var(--border)!important;box-shadow:none!important}
+.viewerLoginButton{text-decoration:none!important}
+@media(min-width:980px){.publicShell .desktopSidebar .sideActions{margin-top:24px}.publicShell .desktopSidebar .navList{flex:0 0 auto}.publicShell .desktopSidebar .viewerAccess{gap:10px}}

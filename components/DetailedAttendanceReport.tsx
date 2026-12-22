@@ -28,7 +28,7 @@ export default function DetailedAttendanceReport(){
   const details=report?.details.filter(d=>(d.Peserta+' '+d.Kegiatan+' '+d.Kelas).toLowerCase().includes(search.toLowerCase()))||[];
   return <section className="card section">
     <h2>Laporan Presensi Terperinci</h2>
-    <p className="itemMeta">Pratinjau web dan unduhan memakai satu sumber data. Rekap tidak menganggap catatan belum diisi sebagai Alfa.</p>
+    <p className="itemMeta">Pratinjau web dan unduhan memakai satu sumber data. Rekap tidak menganggap catatan belum diisi sebagai Alpa.</p>
     <div className="formGrid section">
       <label>Mulai<input className="input" type="date" value={from} onChange={e=>{setFrom(e.target.value);setReport(null)}}/></label>
       <label>Sampai<input className="input" type="date" value={to} onChange={e=>{setTo(e.target.value);setReport(null)}}/></label>
@@ -45,7 +45,7 @@ export default function DetailedAttendanceReport(){
         <div className="metricCard"><span>Kegiatan</span><strong>{report.summary.meetings}</strong></div>
         <div className="metricCard"><span>Hadir</span><strong>{report.summary.H}</strong></div>
         <div className="metricCard"><span>Izin</span><strong>{report.summary.I}</strong></div>
-        <div className="metricCard"><span>Alfa</span><strong>{report.summary.A}</strong></div>
+        <div className="metricCard"><span>Alpa</span><strong>{report.summary.A}</strong></div>
         <div className="metricCard"><span>Belum absen</span><strong>{report.summary.pending}</strong></div>
         <div className="metricCard"><span>Kehadiran</span><strong>{report.summary.percentage===null?'Belum diisi':report.summary.percentage+'%'}</strong></div>
       </div>

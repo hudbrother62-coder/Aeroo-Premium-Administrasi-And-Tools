@@ -14,7 +14,7 @@ type Status='H'|'I'|'A'|null;
 type Participant={id:string;name:string;class_name:string;level_name:string;status:Status;notes:string};
 type Meeting={id:string;title:string;date:string;audience:string;class_name:string;total:number;summary:{H:number;I:number;A:number;pending:number}};
 type Recap=CombinedRecap;
-const statusLabel=(s:Status)=>s==='H'?'Hadir':s==='I'?'Izin':s==='A'?'Alfa':'Belum diisi';
+const statusLabel=(s:Status)=>s==='H'?'Hadir':s==='I'?'Izin':s==='A'?'Alpa':'Belum diisi';
 const statusClass=(s:Status)=>s==='H'?'hadir':s==='I'?'izin':s==='A'?'alfa':'pending';
 const dayLabel=(date:string)=>new Date(date+'T12:00:00').toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'});
 const presenceRate=(h:number,i:number,a:number):number|null=>{const wajib=h+i+a;return wajib?Number((100*h/wajib).toFixed(2)):null;};
@@ -113,7 +113,7 @@ export default function AttendanceRecap({embedded=false,focusEventId='',individu
  const totalMarked=(data?.summary.H||0)+(data?.summary.I||0)+(data?.summary.A||0);
  const overallRate=presenceRate(data?.summary.H||0,data?.summary.I||0,data?.summary.A||0);
  const shares=attendanceShares(data?.summary.H||0,data?.summary.I||0,data?.summary.A||0);
- const statuses=[{id:'H',label:'Hadir',value:data?.summary.H||0,percentage:shares?.[0]},{id:'I',label:'Izin',value:data?.summary.I||0,percentage:shares?.[1]},{id:'A',label:'Alfa',value:data?.summary.A||0,percentage:shares?.[2]},{id:'pending',label:'Belum diisi',value:data?.summary.pending||0,percentage:null}];
+ const statuses=[{id:'H',label:'Hadir',value:data?.summary.H||0,percentage:shares?.[0]},{id:'I',label:'Izin',value:data?.summary.I||0,percentage:shares?.[1]},{id:'A',label:'Alpa',value:data?.summary.A||0,percentage:shares?.[2]},{id:'pending',label:'Belum diisi',value:data?.summary.pending||0,percentage:null}];
  async function exportExcel(){
    if(detail==='individual'){
      setExporting(true);
@@ -147,10 +147,10 @@ export default function AttendanceRecap({embedded=false,focusEventId='',individu
      ['Laporan','SIMPUL — RINGKASAN PRESENSI'],
      ['Periode',month],['Rentang',span+' bulan'],
      ['Kategori',audience?audienceLabels[audience as Audience]||audience:'Keseluruhan'],
-     ['Hadir',h],['Izin',i],['Alfa',a],['Belum diisi',pending],
+     ['Hadir',h],['Izin',i],['Alpa',a],['Belum diisi',pending],
      ['Wajib hadir (H+I+A)',h+i+a],
      ['Persentase kehadiran (%)',presenceRate(h,i,a)??'—'],
-     ['Catatan','Status mengikuti rekap SIMPUL. Sesi historis Kelompok yang sudah dicatat menggunakan aturan Alfa efektif.']
+     ['Catatan','Status mengikuti rekap SIMPUL. Sesi historis Kelompok yang sudah dicatat menggunakan aturan Alpa efektif.']
    ]);
    summary['!cols']=[{wch:34},{wch:76}];
    XLSX.utils.book_append_sheet(wb,summary,'Ringkasan');
@@ -182,10 +182,10 @@ export default function AttendanceRecap({embedded=false,focusEventId='',individu
    {loading?<div className="card"><div className="skeleton" style={{height:160}}/></div>:!data?<div className="attendanceEmpty card" role="status"><strong>Rekap belum berhasil dimuat</strong><span>Data presensi aman. Periksa koneksi atau coba bulan lain.</span><button type="button" className="btn secondary" onClick={()=>setReload(v=>v+1)}>Muat ulang rekap</button></div>:<>
    {!individualOnly&&<div className="attendanceKpiGrid">
      <div className="attendanceKpi"><span>Total pertemuan</span><strong>{data?.summary.meetings||0}</strong><small>Dalam filter yang dipilih</small></div>
-     <div className="attendanceKpi"><span>Wajib hadir (H+I+A)</span><strong>{totalMarked}</strong><small>Hadir + Izin + Alfa</small></div>
+     <div className="attendanceKpi"><span>Wajib hadir (H+I+A)</span><strong>{totalMarked}</strong><small>Hadir + Izin + Alpa</small></div>
      <div className="attendanceKpi"><span>Persentase hadir</span><strong>{formattedRate(overallRate)}</strong><small>Hadir ÷ wajib hadir × 100%</small></div>
      <div className="attendanceKpi"><span>Jumlah hadir</span><strong>{data?.summary.H||0}</strong><small>Akumulasi seluruh pertemuan</small></div>
-     <div className="attendanceKpi"><span>Belum diisi</span><strong>{data?.summary.pending||0}</strong><small>Tidak otomatis dianggap alfa</small></div>
+     <div className="attendanceKpi"><span>Belum diisi</span><strong>{data?.summary.pending||0}</strong><small>Tidak otomatis dianggap Alpa</small></div>
    </div>}
    {!individualOnly&&<nav className="attendanceDetailTabs" aria-label="Tingkat detail rekap">
     <button type="button" className={detail==='overall'?'active':''} onClick={()=>setDetail('overall')}><BarChart3 size={16}/> Keseluruhan</button>
@@ -207,8 +207,8 @@ export default function AttendanceRecap({embedded=false,focusEventId='',individu
      </section>
      <section className="attendancePanel attendanceMeetingDetails">
        {meeting?<><div className="attendancePanelHead"><div><span className="attendanceEyebrow">{dayLabel(meeting.date)}</span><h2>{meeting.title}</h2><p>{meeting.class_name||audienceLabels[meeting.audience as Audience]||meeting.audience} · {meeting.total} peserta</p></div></div>
-       <div className="attendanceSmallMetrics"><span>{meeting.summary.H} Hadir</span><span>{meeting.summary.I} Izin</span><span>{meeting.summary.A} Alfa</span><span>{meeting.summary.H+meeting.summary.I+meeting.summary.A} Wajib hadir</span><span>{formattedRate(presenceRate(meeting.summary.H,meeting.summary.I,meeting.summary.A))} kehadiran</span><span>{meeting.summary.pending} Belum</span></div>
-       <div className="attendanceDetailFilters"><label className="attendanceSearch"><Search size={16}/><input className="input" type="search" placeholder="Cari nama peserta" value={search} onChange={e=>setSearch(e.target.value)}/></label><select className="select" aria-label="Filter status" value={statusFilter} onChange={e=>setStatusFilter(e.target.value)}><option value="all">Semua status</option><option value="H">Hadir</option><option value="I">Izin</option><option value="A">Alfa</option><option value="pending">Belum diisi</option></select></div>
+       <div className="attendanceSmallMetrics"><span>{meeting.summary.H} Hadir</span><span>{meeting.summary.I} Izin</span><span>{meeting.summary.A} Alpa</span><span>{meeting.summary.H+meeting.summary.I+meeting.summary.A} Wajib hadir</span><span>{formattedRate(presenceRate(meeting.summary.H,meeting.summary.I,meeting.summary.A))} kehadiran</span><span>{meeting.summary.pending} Belum</span></div>
+       <div className="attendanceDetailFilters"><label className="attendanceSearch"><Search size={16}/><input className="input" type="search" placeholder="Cari nama peserta" value={search} onChange={e=>setSearch(e.target.value)}/></label><select className="select" aria-label="Filter status" value={statusFilter} onChange={e=>setStatusFilter(e.target.value)}><option value="all">Semua status</option><option value="H">Hadir</option><option value="I">Izin</option><option value="A">Alpa</option><option value="pending">Belum diisi</option></select></div>
        {participantsLoading&&<div className="card"><div className="skeleton" style={{height:90}}/></div>}
        {participantsError&&<div className="notice error" role="alert">{participantsError}</div>}
        {!participantsLoading&&!participantsError&&<div className="tableWrap"><table className="table"><thead><tr><th>Nama peserta</th><th>Kelas</th><th>Status</th><th>Keterangan</th></tr></thead><tbody>{visibleParticipants.map(p=><tr key={p.id}><td><strong>{p.name}</strong></td><td>{p.class_name||'—'}</td><td><span className={'attendanceStatusChip '+statusClass(p.status)}>{statusLabel(p.status)}</span></td><td>{p.notes||'—'}</td></tr>)}{!visibleParticipants.length&&<tr><td colSpan={4}>Tidak ada peserta sesuai filter.</td></tr>}</tbody></table></div>}
@@ -223,7 +223,7 @@ export default function AttendanceRecap({embedded=false,focusEventId='',individu
       <input type="search" className="input" placeholder="Cari nama atau kelas" value={search} onChange={e=>setSearch(e.target.value)}/>
     </label>
     <div className="tableWrap"><table className="table attendanceIndividualsTable">
-      <thead><tr><th>Nama peserta</th><th>Kelas</th><th>Hadir</th><th>Izin</th><th>Alfa</th><th>Belum</th><th>Kehadiran</th><th>Detail</th></tr></thead>
+      <thead><tr><th>Nama peserta</th><th>Kelas</th><th>Hadir</th><th>Izin</th><th>Alpa</th><th>Belum</th><th>Kehadiran</th><th>Detail</th></tr></thead>
       <tbody>{people.map(p=>{
         const params=new URLSearchParams({month,span:String(span)});
         if(audience)params.set('audience',audience);

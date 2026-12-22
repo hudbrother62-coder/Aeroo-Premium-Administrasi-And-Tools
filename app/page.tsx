@@ -73,6 +73,32 @@ function periodName(month:string,span:number){
  const first=new Date(Date.UTC(y,m-span,1)).toISOString().slice(0,7);
  return monthLabel(first)+' – '+monthLabel(month);
 }
+function MonthPicker({month,onChange}:{month:string;onChange:(value:string)=>void}){
+  const year=Number(month.slice(0,4)),selected=Number(month.slice(5,7));
+  const current=Number(new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Jakarta'}).slice(0,4));
+  const years=Array.from({length:Math.max(current,year)+1-Math.min(current-15,year)+1},(_,i)=>Math.max(current,year)+1-i);
+  const set=(y:number,m:number)=>onChange(String(y)+'-'+String(m).padStart(2,'0'));
+  return <div className="simMonthPicker"><label><span>Bulan</span><select className="simSelect" value={selected} onChange={e=>set(year,Number(e.target.value))} aria-label="Pilih bulan">{Array.from({length:12},(_,i)=><option key={i} value={i+1}>{new Intl.DateTimeFormat('id-ID',{month:'long',timeZone:'UTC'}).format(new Date(Date.UTC(2020,i,1)))}</option>)}</select></label><label><span>Tahun</span><select className="simSelect" value={year} onChange={e=>set(Number(e.target.value),selected)} aria-label="Pilih tahun">{years.map(y=><option key={y} value={y}>{y}</option>)}</select></label></div>;
+}
+function PublicSummary({totals,period}:{totals:Record<string,number>;period:string}){
+  const known=totals.hadir+totals.izin+totals.alpa;
+  const total=known+totals.belum;
+  const percent=(value:number,denominator:number)=>denominator?new Intl.NumberFormat('id-ID',{maximumFractionDigits:1}).format(value/denominator*100)+'%':'—';
+  const statuses=[{key:'hadir',label:'Hadir',tone:'green'},{key:'izin',label:'Izin',tone:'amber'},{key:'alpa',label:'Alpa',tone:'red'},{key:'belum',label:'Belum dicatat',tone:'neutral'}];
+  return <>
+    <section aria-label="Statistik presensi" className="publicStatGrid">
+      <article className="publicStat publicStatMeeting"><span>Pertemuan</span><strong>{number.format(totals.pertemuan)}</strong><small>Kegiatan dalam periode</small></article>
+      {statuses.map(x=><article key={x.key} className={'publicStat publicStat-'+x.tone}><span><i/>{x.label}</span><strong>{number.format(totals[x.key])}</strong><small>{percent(totals[x.key],total)} dari catatan</small></article>)}
+    </section>
+    <div className="publicAnalysis">
+      <section className="simPanel publicComposition"><div className="simPanelTitle"><div><h2>Komposisi presensi</h2><p>{period} · {number.format(total)} catatan peserta</p></div></div>
+      {total>0?<><div className="publicStack" role="img" aria-label={statuses.map(x=>x.label+' '+percent(totals[x.key],total)).join(', ')}>{statuses.filter(x=>totals[x.key]>0).map(x=><span key={x.key} className={'publicSegment publicStat-'+x.tone} style={{width:totals[x.key]/total*100+'%'}}/>)}</div><dl className="publicLegend">{statuses.map(x=><div className={'publicStat-'+x.tone} key={x.key}><dt><i/>{x.label}</dt><dd>{number.format(totals[x.key])}</dd><dd>{percent(totals[x.key],total)}</dd></div>)}</dl></>:<p className="simMuted">Belum ada catatan pada periode ini.</p>}
+      </section>
+      <section className="simPanel publicCoverage"><div className="simPanelTitle"><div><h2>Tingkat kehadiran</h2><p>Dari status yang sudah dicatat</p></div></div><strong className="publicBigRate">{percent(totals.hadir,known)}</strong><div className="publicRateTrack"><span style={{width:(known?totals.hadir/known*100:0)+'%'}}/></div><p>{number.format(totals.hadir)} hadir dari {number.format(known)} status terisi.</p><div className="publicCoverageDivider"/><h3>Kelengkapan pencatatan</h3><strong>{percent(known,total)}</strong><p>{number.format(totals.belum)} catatan belum diisi; tidak dihitung sebagai Alpa.</p></section>
+    </div>
+    <p className="publicMethod">Angka dihitung per catatan presensi, bukan jumlah orang unik. Persentase kehadiran = Hadir ÷ (Hadir + Izin + Alpa).</p>
+  </>;
+}
 export default function Home(){
   const [data,setData]=useState<Dashboard|null>(null);
   const session=useSimpulSession();
@@ -136,12 +162,15 @@ export default function Home(){
   const checklist=0;
   const hasActions=Boolean(tasks?.unfinishedAttendance?.length||tasks?.draftJournals?.length||tasks?.overdueDecisions?.length);
   const period=periodName(month,span);
-  if(!loggedIn)return <main className="simDashboard">
-    <div className="simHero"><div><h1>Ringkasan Simpul</h1><p>{session===undefined?'Memeriksa akses petugas · ringkasan publik aman ditampilkan.':'Angka agregat, tanpa identitas anggota.'}</p></div><Link href="/login">Masuk Petugas</Link></div>
-    <label>Bulan <input type="month" value={month} onChange={e=>e.target.value&&setMonth(e.target.value)}/></label>
-    <label>Periode <select value={span} onChange={e=>setSpan(Number(e.target.value) as 1|3|6)}><option value="1">1 bulan</option><option value="3">3 bulan</option><option value="6">6 bulan</option></select></label>
-    {loading?<p role="status">Memuat ringkasan…</p>:error?<p role="alert">{error}</p>:publicTotals?<dl>{['pertemuan','hadir','izin','alpa','belum'].map((key,i)=><div key={key}><dt>{['Pertemuan','Hadir','Izin','Alpa','Belum dicatat'][i]}</dt><dd>{number.format(publicTotals[key])}</dd></div>)}</dl>:null}
-  </main>;
+  if(!loggedIn)return <div className="simDashboard publicDashboard">
+    <header className="simHero"><div><span className="simEyebrow">SIMPUL · RINGKASAN PUBLIK</span><h1>Ringkasan presensi</h1><p>Pantau pelaksanaan kegiatan dan kehadiran secara keseluruhan.</p></div><div className="publicHeroPeriod"><CalendarDays size={19}/><span>Periode laporan<strong>{period}</strong></span></div></header>
+    <div className="simControls publicControls">
+      <div className="simFilterGroup"><MonthPicker month={month} onChange={setMonth}/><label><span>Periode</span><select className="simSelect" value={span} onChange={e=>setSpan(Number(e.target.value) as 1|3|6)}><option value="1">1 bulan</option><option value="3">3 bulan</option><option value="6">6 bulan</option></select></label></div>
+      <button className="simRefresh" onClick={()=>setReload(x=>x+1)} disabled={loading}><RefreshCw size={17} className={loading?'simSpin':''}/> Segarkan</button>
+    </div>
+    {loading?<div className="publicLoading" role="status"><p>Memuat ringkasan…</p><div className="publicStatGrid">{Array.from({length:5},(_,i)=><div className="simSkeleton" key={i}/>)}</div></div>:error?<div className="simOfflineState" role="alert"><strong>Ringkasan belum dapat dimuat</strong><p>{error}</p><button className="simRetryMini" onClick={()=>setReload(x=>x+1)}>Coba lagi</button></div>:publicTotals?<PublicSummary totals={publicTotals} period={period}/>:null}
+    <footer className="publicPrivacy"><Eye size={18}/><div><strong>Ringkasan pengunjung</strong><p>Hanya angka agregat ditampilkan. Identitas anggota dan laporan terperinci tersedia bagi petugas berizin.</p></div></footer>
+  </div>;
   return <div className="simDashboard">
     <div className="simHero">
       <div><span className="simEyebrow"><Activity size={14}/> PUSAT ANALISIS SIMPUL</span><h1>Ringkasan Organisasi</h1><p>Ringkasan bulanan yang mudah dibaca oleh seluruh pengurus.</p></div>
@@ -150,7 +179,7 @@ export default function Home(){
     <div className="simControls">
       <div className="simFilterGroup">
         <label><span><GraduationCap size={15}/> Jenjang</span><select className="simSelect" aria-label="Pilih jenjang dashboard" value={level} onChange={e=>setLevel(e.target.value)}><option value="">Semua Jenjang</option>{(data?.levels||[]).map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select></label>
-        <label><span><CalendarDays size={15}/> Bulan</span><input type="month" className="simSelect" aria-label="Pilih bulan dashboard" value={month} onChange={e=>setMonth(e.target.value)}/></label>
+        <MonthPicker month={month} onChange={setMonth}/>
         <label><span><Clock3 size={15}/> Periode</span><select className="simSelect" aria-label="Pilih periode grafik" value={span} onChange={e=>setSpan(Number(e.target.value) as 1|3|6)}><option value="1">Bulan terpilih</option><option value="3">3 bulan</option><option value="6">6 bulan</option></select></label>
       </div>
       <div className="simControlActions"><button className="simIconButton" aria-label="Segarkan grafik" title="Segarkan dari database" onClick={()=>setReload(x=>x+1)} disabled={loading}><RefreshCw size={18} className={loading?'simSpin':''}/></button><Link className="simReportLink" href={loggedIn?"/laporan":"/rekap"}><Download size={16}/>{loggedIn?"Laporan":"Rekap"}</Link></div>
@@ -171,14 +200,14 @@ export default function Home(){
         <div className="simRateGrid">
           {([{name:'Hadir',value:rates?.present,count:attendance?.present??0,tone:'green'},
              {name:'Izin',value:rates?.excused,count:attendance?.excused??0,tone:'amber'},
-             {name:'Alfa',value:rates?.absent,count:attendance?.absent??0,tone:'red'}] as const).map(item=>
+             {name:'Alpa',value:rates?.absent,count:attendance?.absent??0,tone:'red'}] as const).map(item=>
              <div key={item.name} className={'simRateCard simRate-'+item.tone}>
                <span>{item.name}</span><strong>{pct(item.value)}</strong>
                <div className="simRateTrack"><i style={{width:(item.value??0)+'%'}}/></div>
                <small>{number.format(item.count)} dari {number.format(attendance?.total??0)} status terisi</small>
              </div>)}
         </div>
-        <p className="simRateNote">Rumus: Hadir ÷ (Hadir + Izin + Alfa) × 100%. Sebanyak <strong>{number.format(attendance?.pending??0)}</strong> status belum diisi tidak dihitung sebagai alfa. Kehadiran dihitung per pertemuan, bukan orang unik.</p>
+        <p className="simRateNote">Rumus: Hadir ÷ (Hadir + Izin + Alpa) × 100%. Sebanyak <strong>{number.format(attendance?.pending??0)}</strong> status belum diisi tidak dihitung sebagai alpa. Kehadiran dihitung per pertemuan, bukan orang unik.</p>
       </section>
       <div className="simMajor">
         <ChartCard title="Tren Kehadiran" subtitle={'Persentase hadir dari status terisi · '+period} action={<Link href={loggedIn?"/presensi/rekap":"/rekap?tab=presensi"} className="simTextLink">Detail <ArrowRight size={15}/></Link>}>
