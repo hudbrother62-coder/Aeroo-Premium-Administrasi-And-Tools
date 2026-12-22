@@ -80,3 +80,46 @@
 .journalEasyEntryActions a:hover{border-color:var(--teal)}
 @media(max-width:850px){.journalEasyEntry{flex-direction:column;align-items:stretch}.journalEasyEntryIntro{max-width:none}.journalEasyEntryActions{max-width:none}}
 @media(max-width:550px){.journalEasyEntry{padding:15px}.journalEasyEntryActions{grid-template-columns:1fr}.journalEasyEntryActions a{min-height:64px;padding:12px}}
+
+/* Journal forms and journal overview: flat surfaces, compact sections, mobile touch targets. */
+.journalWorkspace,.journalEntryForm,.journalKindPicker{min-width:0}
+.journalKindPicker,.journalEntryForm{border-radius:12px}
+.journalKindNumber,.journalFormStep>span,.journalSectionHeading>span{display:grid;place-items:center;flex:0 0 30px;width:30px;height:30px;border:1px solid var(--border);border-radius:7px;background:var(--surface);font-size:12px;color:var(--muted);font-weight:700;font-variant-numeric:tabular-nums}
+.journalKindContent>label,.journalEntryForm .formGrid label{font-size:14px;font-weight:600;color:var(--text)}
+.journalFormStep{padding-bottom:18px}
+.journalFormStep h2,.journalSectionHeading h2{font-size:17px;font-weight:700;margin:0 0 4px;line-height:1.35}
+.journalSectionHeading{display:flex;align-items:flex-start;gap:12px;border-top:1px solid var(--border);padding-top:22px;margin-top:14px}
+.journalSectionHeading p,.journalFormStep p{font-size:13px;font-weight:400;line-height:1.5;color:var(--muted);margin:0}
+.journalEntryForm .formGrid{gap:16px}
+.journalEntryForm .formGrid>.span2{min-width:0}
+.journalEntryForm input,.journalEntryForm select,.journalEntryForm textarea{min-width:0;max-width:100%;border-radius:8px}
+.journalEntryForm textarea{min-height:92px}
+.journalEntryForm .materialRow{display:grid;grid-template-columns:minmax(130px,1.7fr) minmax(80px,.7fr) minmax(100px,1fr);gap:10px;padding:14px 0;border-top:1px solid var(--border);align-items:start}
+.journalEntryForm .materialRow label{min-width:0}
+.journalEntryForm .materialRow .smallAction{min-height:44px;align-self:end}
+.journalSavedActions{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.journalSaveBar{position:sticky;bottom:0;background:var(--surface);border:0;border-top:1px solid var(--border);padding:14px 0;margin:18px 0 0;border-radius:0;z-index:12}
+.journalSaveBar .btn{min-height:46px}
+.journalSaveBar .btn:disabled{background:var(--surface-3);color:var(--muted);border:1px solid var(--border);opacity:1}
+.journalEasyEntry{border-radius:12px;box-shadow:none}
+.journalEasyEntryActions a{min-height:50px;background:var(--surface);border-radius:8px;padding:12px}
+.journalEasyEntryActions a strong{margin:0}
+.journalMetric{min-height:112px;border-radius:12px;gap:10px}
+.journalMetric>span{font-size:13px;color:var(--muted);font-weight:600}
+.journalMetric strong{font-weight:700;font-variant-numeric:tabular-nums}
+.journalBarFill{background:var(--primary,var(--teal));border-radius:3px 3px 0 0}
+.journalSubnav a{min-height:44px}
+@media(max-width:979px){.journalSaveBar{bottom:calc(80px + env(safe-area-inset-bottom))}}
+@media(max-width:650px){
+ .journalEntryForm .formGrid{grid-template-columns:minmax(0,1fr);gap:13px}
+ .journalEntryForm .materialRow{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+ .journalEntryForm .materialRow label:first-child,.journalEntryForm .materialRow label:last-of-type{grid-column:1/-1}
+ .journalEntryForm input,.journalEntryForm select,.journalEntryForm textarea{font-size:16px}
+ .journalEntryForm .materialRow .smallAction{grid-column:1/-1}
+ .journalSectionHeading{padding-top:18px;margin-top:10px}
+ .journalSubnav{flex-wrap:wrap;overflow-x:visible;gap:0}
+ .journalSubnav a{font-size:12px;padding:10px 9px}
+ .journalMetric strong{font-size:30px}
+ .journalRecentItem .btn{min-height:44px}
+ .journalSavedActions .btn{flex:1 1 120px;min-height:44px}
+}

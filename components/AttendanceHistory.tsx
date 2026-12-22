@@ -10,7 +10,7 @@ type User={role:string;public?:boolean;write_scopes?:Audience[];permissions?:Rec
 type Draft={status:Status;notes:string};
 const labels:Record<string,string>={KELOMPOK:'Kelompok',MUDA_MUDI:'Muda-Mudi',CABERAWIT:'Caberawit',IBU_IBU:'Ibu-Ibu',PENGURUS:'Pengurus'};
 const dateLabel=(v:string)=>new Date(v+'T12:00:00').toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'});
-const statusLabel=(v:Status)=>v==='H'?'Hadir':v==='I'?'Izin':v==='A'?'Alfa':'Belum diisi';
+const statusLabel=(v:Status)=>v==='H'?'Hadir':v==='I'?'Izin':v==='A'?'Alpa':'Belum diisi';
 function summarize(rows:AttendanceRecord[]=[]){return {H:rows.filter(r=>r.status==='H').length,I:rows.filter(r=>r.status==='I').length,A:rows.filter(r=>r.status==='A').length,pending:rows.filter(r=>r.status==null).length};}
 
 export default function AttendanceHistory({month,audience,classId,onChanged}:{month:string;audience:string;classId:string;onChanged:()=>void}){
@@ -118,7 +118,7 @@ export default function AttendanceHistory({month,audience,classId,onChanged}:{mo
           return <div className="item" key={row.participant_key}>
             <div className="row between"><div><strong className="itemTitle">{row.member_name_snapshot||'Peserta'}</strong><div className="itemMeta">{row.class_name_snapshot||'Tanpa kelas'} · {statusLabel(row.status)}</div></div>{!canEdit(detail)&&<span className="badge">{statusLabel(row.status)}</span>}</div>
             {canEdit(detail)?<div className="attendanceCorrectionRow">
-              <label>Status<select className="select" aria-label={'Status '+row.member_name_snapshot} disabled={!!saving} value={draft.status??''} onChange={e=>setDrafts(v=>({...v,[row.participant_key]:{...draft,status:e.target.value===''?null:e.target.value as Status}}))}><option value="">Belum diisi</option><option value="H">Hadir</option><option value="I">Izin</option><option value="A">Alfa</option></select></label>
+              <label>Status<select className="select" aria-label={'Status '+row.member_name_snapshot} disabled={!!saving} value={draft.status??''} onChange={e=>setDrafts(v=>({...v,[row.participant_key]:{...draft,status:e.target.value===''?null:e.target.value as Status}}))}><option value="">Belum diisi</option><option value="H">Hadir</option><option value="I">Izin</option><option value="A">Alpa</option></select></label>
               <label>Keterangan<input className="input" aria-label={'Keterangan '+row.member_name_snapshot} maxLength={2000} disabled={!!saving} value={draft.notes} placeholder="Opsional" onChange={e=>setDrafts(v=>({...v,[row.participant_key]:{...draft,notes:e.target.value}}))}/></label>
               <button className="btn" type="button" disabled={!changed||!!saving} onClick={()=>void saveRow(row)}>{saving===row.participant_key?'Menyimpan…':'Simpan'}</button>
             </div>:row.notes&&<div className="itemMeta">Keterangan: {row.notes}</div>}

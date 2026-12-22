@@ -9,7 +9,7 @@ import '@/app/presensi/recap-analytics.css';
 type Status='H'|'I'|'A'|null;
 type DetailRow={id:string;event_id:string;date:string;title:string;audience:string;class_name:string;status:Status;notes:string;obligation:boolean};
 type Payload={person:RecapPerson;meetings:DetailRow[]};
-const label=(s:Status)=>s==='H'?'Hadir':s==='I'?'Izin':s==='A'?'Alfa':'Belum diisi';
+const label=(s:Status)=>s==='H'?'Hadir':s==='I'?'Izin':s==='A'?'Alpa':'Belum diisi';
 const day=(s:string)=>new Date(s+'T12:00:00').toLocaleDateString('id-ID',{weekday:'short',day:'numeric',month:'long',year:'numeric'});
 export default function IndividualAttendanceDetail({personId}:{personId:string}){
  const [params,setParams]=useState({month:'',span:3 as 1|3|6,audience:'',class_id:'',level_id:''});
@@ -62,7 +62,7 @@ export default function IndividualAttendanceDetail({personId}:{personId:string})
   })));
   const book=XLSX.utils.book_new();
   const person=data.person,wajib=person.H+person.I+person.A;
-  XLSX.utils.book_append_sheet(book,XLSX.utils.aoa_to_sheet([['Indikator','Nilai'],['Nama',person.name],['Periode',params.month],['Rentang',params.span+' bulan'],['Hadir',person.H],['Izin',person.I],['Alfa',person.A],['Belum diisi',person.pending],['Wajib hadir',wajib],['Total kehadiran (%)',wajib?person.H/wajib*100:'—']]),'Ringkasan');
+  XLSX.utils.book_append_sheet(book,XLSX.utils.aoa_to_sheet([['Indikator','Nilai'],['Nama',person.name],['Periode',params.month],['Rentang',params.span+' bulan'],['Hadir',person.H],['Izin',person.I],['Alpa',person.A],['Belum diisi',person.pending],['Wajib hadir',wajib],['Total kehadiran (%)',wajib?person.H/wajib*100:'—']]),'Ringkasan');
   XLSX.utils.book_append_sheet(book,sheet,'Detail Individu');
   await downloadStyledTable(book,'rekap-individu-'+params.month+'-'+params.span+'bulan.xlsx');
   }catch(e){setError(e instanceof Error?e.message:'Ekspor gagal.');}
@@ -87,19 +87,19 @@ export default function IndividualAttendanceDetail({personId}:{personId:string})
       <div><span>Pertemuan tercatat</span><strong>{all.length}</strong></div>
       <div><span>Hadir</span><strong>{summary.H}</strong><small>{shares?.[0]??'—'}%</small></div>
       <div><span>Izin</span><strong>{summary.I}</strong><small>{shares?.[1]??'—'}%</small></div>
-      <div><span>Alfa</span><strong>{summary.A}</strong><small>{shares?.[2]??'—'}%</small></div>
+      <div><span>Alpa</span><strong>{summary.A}</strong><small>{shares?.[2]??'—'}%</small></div>
       <div><span>Belum diisi</span><strong>{summary.pending}</strong></div>
     </div>
     {params.span>1&&<AttendanceTrendChart points={summary.monthly} title="Performa kehadiran per bulan"/>}
     <section className="attendancePanel attendanceIndividualMeetings">
       <div className="attendancePanelHead"><div><h2>Riwayat setiap pertemuan</h2>
-        <p>Hanya pertemuan ketika peserta terdaftar dalam daftar presensi. Belum diisi tidak dianggap Alfa.</p>
+        <p>Hanya pertemuan ketika peserta terdaftar dalam daftar presensi. Belum diisi tidak dianggap Alpa.</p>
       </div></div>
       <div className="attendanceIndividualSearch">
         <label><Search size={16}/><input type="search" className="input" placeholder="Cari tanggal, pertemuan, atau keterangan" value={search} onChange={e=>setSearch(e.target.value)}/></label>
         <select className="select" aria-label="Filter status pertemuan" value={filter} onChange={e=>setFilter(e.target.value as typeof filter)}>
           <option value="ALL">Semua status</option><option value="H">Hadir</option><option value="I">Izin</option>
-          <option value="A">Alfa</option><option value="pending">Belum diisi</option>
+          <option value="A">Alpa</option><option value="pending">Belum diisi</option>
         </select>
       </div>
       <div className="attendanceIndividualHistory">

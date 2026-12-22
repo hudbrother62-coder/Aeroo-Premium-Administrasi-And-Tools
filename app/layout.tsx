@@ -3,6 +3,7 @@ import './navigation.css';
 import './mobile-compact.css';
 import './design-polish.css';
 import './database-responsive.css';
+import './simpul-refinement.css';
 import type {Metadata} from 'next';
 import AppShell from '@/components/AppShell';
 

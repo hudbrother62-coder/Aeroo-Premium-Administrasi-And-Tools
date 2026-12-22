@@ -172,3 +172,84 @@ html[data-theme="dark"] .simDashboard{
 .simMoreBody .simPanel{background:var(--sim-surface)}
 @media(max-width:760px){.simRateGrid{gap:8px}.simRateCard{padding:12px}.simRates{padding:14px}.simRatesHead{flex-wrap:wrap}.simRateCard>small{font-size:10px}}
 @media(max-width:390px){.simRateGrid{grid-template-columns:minmax(0,1fr)}.simRateCard{grid-template-columns:1fr auto;align-items:center}.simRateCard .simRateTrack,.simRateCard>small{grid-column:1/-1}}
+
+/* Simpul editorial data surface: solid navy, restrained accents, strong typography. */
+.simDashboard{--sim-panel:var(--surface);--sim-surface:var(--surface-2);--sim-border:var(--border);--sim-text:var(--text);--sim-muted:var(--muted);--sim-track:var(--surface-3);--sim-blue:#235ea9;--sim-purple:var(--primary);--sim-green:#187956;--sim-amber:#99600a;--sim-red:#b33448;gap:18px;max-width:1480px;margin-inline:auto}
+html[data-theme="dark"] .simDashboard{--sim-panel:var(--surface);--sim-surface:var(--surface-2);--sim-border:var(--border);--sim-text:var(--text);--sim-muted:var(--muted);--sim-track:var(--surface-3);--sim-blue:#75b4f7;--sim-purple:var(--primary);--sim-green:#67c6a0;--sim-amber:#e8bd6c;--sim-red:#f39bab}
+.simHero{background:#17243f;border:0;border-radius:12px;min-height:124px;padding:24px 28px;position:relative;box-shadow:none}
+.simHero:before{content:"";position:absolute;left:0;top:24px;bottom:24px;width:3px;background:#59cad4;border-radius:0 2px 2px 0}
+.simHero h1{font-weight:700;letter-spacing:-.035em;margin:7px 0;font-size:clamp(26px,3vw,36px)}
+.simHero p{color:#c1cbdd;font-size:14px}
+.simHeroLogo{background:transparent;border-radius:8px}
+.simEyebrow{font-size:11px;letter-spacing:.1em;color:#8edbe0}
+.simControls{padding:14px 16px;background:var(--sim-panel);border:1px solid var(--sim-border);border-radius:12px}
+.simFilterGroup label,.simFilterGroup label:first-child{min-width:0}
+.simFilterGroup label>span{font-size:12px;font-weight:600}
+.simMonthPicker{display:flex;gap:8px}
+.simMonthPicker label:first-child{min-width:130px}
+.simSelect{font-size:14px;border-radius:8px;min-height:44px}
+.simStat,.simPanel,.simRates,.simMoreAnalytics{border-radius:12px;box-shadow:none;background:var(--sim-panel);border:1px solid var(--sim-border)}
+.simStat{min-height:126px;padding:16px;gap:6px}
+.simStatIcon{background:var(--sim-surface)!important;color:var(--sim-purple)!important;border-radius:8px;box-shadow:none}
+.simStatValue,.simRateCard>strong,.publicStat strong,.publicBigRate{font-variant-numeric:tabular-nums}
+.simStatLabel,.simRateCard>span{font-size:13px;color:var(--sim-text);font-weight:600}
+.simStat small,.simPanelTitle p,.simRateNote,.simHorizontalItem small,.simCardFoot,.simTaskList small{font-size:12px;color:var(--sim-muted)}
+.simVerticalFill,.simVerticalItem:nth-child(even) .simVerticalFill{background:var(--sim-blue)}
+.simQuickActions a:first-child{background:var(--primary);color:var(--primary-on,#fff)}
+.simRateCard{background:var(--sim-panel);border-radius:8px}
+.simPanelTitle h2{font-size:17px;font-weight:650}
+.simQuickActions a{min-height:42px;font-size:12px}
+.publicHeroPeriod{display:flex;align-items:center;gap:10px;color:#d5e0f3;padding-left:18px;border-left:1px solid #44516a;flex-shrink:0}
+.publicHeroPeriod span{display:grid;gap:4px;font-size:12px}
+.publicHeroPeriod strong{font-size:14px;color:white;font-weight:650}
+.publicControls .simFilterGroup{gap:14px}
+.simRefresh{display:inline-flex;align-items:center;gap:8px;min-height:44px;border:1px solid var(--sim-border);border-radius:8px;background:var(--sim-panel);color:var(--sim-text);padding:0 14px;font-size:13px;font-weight:600;cursor:pointer}
+.simRefresh:disabled{color:var(--sim-muted);cursor:wait}
+.publicStatGrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+.publicStat{--status:var(--sim-muted);min-width:0;display:grid;gap:10px;align-content:start;background:var(--sim-panel);border:1px solid var(--sim-border);border-radius:10px;padding:16px 14px;border-top:3px solid var(--status)}
+.publicStatMeeting{--status:var(--sim-purple)}
+.publicStat-green{--status:var(--sim-green)}.publicStat-amber{--status:var(--sim-amber)}.publicStat-red{--status:var(--sim-red)}.publicStat-neutral{--status:var(--sim-muted)}
+.publicStat>span{font-size:13px;font-weight:650;display:flex;align-items:center;gap:7px}
+.publicStat i,.publicLegend i{width:8px;height:8px;background:var(--status);border-radius:50%;flex:none}
+.publicStat strong{font-size:clamp(29px,3vw,40px);font-weight:700;line-height:1;letter-spacing:-.04em}
+.publicStat small{font-size:12px;color:var(--sim-muted);line-height:1.45}
+.publicAnalysis{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:12px}
+.publicAnalysis .simPanel{min-height:0;padding:22px;gap:18px}
+.publicStack{display:flex;overflow:hidden;height:28px;border-radius:6px;background:var(--sim-track)}
+.publicSegment{background:var(--status);min-width:0}
+.publicLegend{display:grid;gap:0;margin:0}
+.publicLegend>div{display:grid;grid-template-columns:minmax(0,1fr) 55px 64px;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid var(--sim-border);font-size:13px}
+.publicLegend>div:last-child{border:0}
+.publicLegend dt{display:flex;align-items:center;gap:8px;font-weight:600}
+.publicLegend dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}
+.publicLegend dd:last-child{color:var(--sim-muted)}
+.publicBigRate{font-size:42px;line-height:1;color:var(--sim-green);font-weight:720;letter-spacing:-.04em}
+.publicRateTrack{height:9px;background:var(--sim-track);border-radius:4px;overflow:hidden}
+.publicRateTrack span{display:block;height:100%;background:var(--sim-green)}
+.publicCoverage p,.publicMethod{font-size:13px;color:var(--sim-muted);line-height:1.5}
+.publicCoverage h3{font-size:14px;margin:0;font-weight:650}
+.publicCoverage>strong:not(.publicBigRate){font-size:25px;line-height:1}
+.publicCoverageDivider{border-top:1px solid var(--sim-border)}
+.publicPrivacy{display:flex;align-items:flex-start;gap:12px;padding:14px 0;border-top:1px solid var(--sim-border);color:var(--sim-muted);font-size:12px;line-height:1.5}
+.publicPrivacy svg{flex:none;color:var(--sim-purple)}
+.publicPrivacy strong{color:var(--sim-text);font-size:13px}
+.publicLoading{display:grid;gap:8px;font-size:13px;color:var(--sim-muted)}
+@media(max-width:760px){.simHero{min-height:0;padding:20px;gap:10px}.simHero p{font-size:13px}.publicHeroPeriod{border-left:0;padding:0;align-items:start}.publicHeroPeriod span{font-size:11px}.publicHeroPeriod strong{font-size:12px}.publicDashboard .simHero{flex-direction:column;align-items:start}.publicStatGrid{grid-template-columns:repeat(2,minmax(0,1fr))}.publicStatMeeting{grid-column:1/-1;grid-template-columns:1fr auto;align-items:center}.publicStatMeeting small{grid-column:1/-1}.publicAnalysis{grid-template-columns:minmax(0,1fr)}.publicAnalysis .simPanel{padding:16px}.simControls{padding:12px}.simFilterGroup{width:100%}.publicControls .simFilterGroup{display:grid;grid-template-columns:1fr 1fr;gap:10px}.publicControls .simMonthPicker{grid-column:1/-1}.simMonthPicker{display:grid;grid-template-columns:1.2fr 1fr;min-width:0;width:100%}.simMonthPicker label:first-child{min-width:0}.simFilterGroup .simMonthPicker label:first-child{grid-column:auto}.simMonthPicker .simSelect{width:100%;max-width:none}.publicControls .simRefresh{align-self:end;margin-left:auto}.simStat{min-height:116px}.simRateCard>small{font-size:12px}}
+@media(max-width:520px){.simFilterGroup .simMonthPicker{grid-column:1/-1}.simHero h1{font-size:27px}.publicStat{padding:13px;gap:8px}.publicStat strong{font-size:33px}.publicStat small{font-size:12px}.publicDashboard{gap:12px}.simRateGrid{grid-template-columns:1fr}.simRateCard{grid-template-columns:1fr auto;align-items:center}.simRateCard .simRateTrack,.simRateCard>small{grid-column:1/-1}}
+@media(max-width:760px){
+.publicControls{display:grid;grid-template-columns:minmax(0,1fr) auto;position:relative}
+.publicControls .simFilterGroup{display:contents}
+.publicControls .simMonthPicker{grid-column:1/-1;grid-row:1}
+.publicControls .simFilterGroup>label{grid-column:1;grid-row:2}
+.publicControls .simRefresh{grid-column:2;grid-row:2;margin:0}
+.publicDashboard .simHero{padding:16px;gap:9px}
+.publicDashboard .simHero h1{margin:5px 0}
+.publicHeroPeriod span{display:flex;gap:7px;align-items:center;flex-wrap:wrap}
+.simDashboard:not(.publicDashboard) .simControls{display:grid;gap:9px}
+.simDashboard:not(.publicDashboard) .simFilterGroup{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.simDashboard:not(.publicDashboard) .simFilterGroup>label:first-child{grid-column:1/-1}
+.simDashboard:not(.publicDashboard) .simMonthPicker{grid-column:1/-1}
+.simDashboard:not(.publicDashboard) .simControlActions{justify-self:end}
+.simPanelTitle{margin-bottom:8px}
+.simStatTop{display:none}
+}

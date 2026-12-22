@@ -181,7 +181,8 @@ export default function TulisJurnal(){
   return <main className="fj-shell">
     <Link href={minutesMode?'/notulensi':'/jurnal'} className="fj-back"><ArrowLeft size={17}/> Kembali</Link>
     <header className="fj-header"><span><BookOpen size={18}/> {minutesMode?'CATATAN MUSYAWARAH':'CATATAN GURU'}</span><h1>{minutesMode?'Tulis Notulensi':'Tulis Jurnal'}</h1></header>
-    {!savedId?<section className="fj-panel">
+    {!savedId?<section className="fj-panel fj-entry">
+      <div className="fj-sectionHead"><span>01</span><div><h2>Identitas kegiatan</h2><p>Jenis, tanggal dan pertemuan yang dicatat.</p></div></div>
       <div className="fj-row">
         {minutesMode&&<label>Jenis musyawarah<select value={meetingType} onChange={e=>setMeetingType(e.target.value as MeetingType)}>{meetingTypes.map(t=><option value={t} key={t}>{t}</option>)}</select></label>}
         {!minutesMode&&<label>Jenis kegiatan<select value={kind} onChange={e=>{setKind(e.target.value);setClassId('');setActivityId('');setSelectedEvent('');setFromAgenda(false);setAgendaId('')}}>{options.map(o=><option key={o.value} value={o.value}>{o.label}</option>)}</select></label>}
@@ -197,11 +198,14 @@ export default function TulisJurnal(){
         {matching.length>1&&<select aria-label="Pilih presensi terkait" value={selectedEvent} onChange={e=>setSelectedEvent(e.target.value)}><option value="">Pilih pertemuan</option>{matching.map(e=><option value={e.id} key={e.id}>{e.title}</option>)}</select>}
       </div>}
       <label className="fj-field">Judul<input value={title} onChange={e=>setTitle(e.target.value)} placeholder="Judul kegiatan"/></label>
+      <div className="fj-sectionHead"><span>02</span><div><h2>Waktu dan petugas</h2><p>Isi sesuai pelaksanaan kegiatan.</p></div></div>
       <div className="fj-row">
-        <label>Penanggung jawab kegiatan<input maxLength={200} value={responsible} onChange={e=>setResponsible(e.target.value)}/></label><label>Pemateri<input maxLength={200} value={presenter} onChange={e=>setPresenter(e.target.value)}/></label><label>Jam mulai<input type="time" value={startedAt} onChange={e=>setStartedAt(e.target.value)}/></label>
+        <label>Jam mulai<input type="time" value={startedAt} onChange={e=>setStartedAt(e.target.value)}/></label>
         <label>Jam selesai<input type="time" value={endedAt} onChange={e=>setEndedAt(e.target.value)}/></label>
+        <label>Penanggung jawab kegiatan<input maxLength={200} value={responsible} onChange={e=>setResponsible(e.target.value)}/></label>
+        <label>Pemateri<input maxLength={200} value={presenter} onChange={e=>setPresenter(e.target.value)}/></label>
       </div>
-      <details className="fj-optional"><summary>Informasi tambahan kegiatan</summary>
+      <details className="fj-optional"><summary>Tema, tujuan dan pelaksanaan <small>Opsional · ikut laporan cetak</small></summary>
         <label className="fj-field">Pemateri tambahan<textarea rows={2} value={additionalPresenters} onChange={e=>setAdditionalPresenters(e.target.value)} placeholder="Satu nama per baris"/></label>
         <label className="fj-field">Tema<input value={extended.theme} onChange={e=>setExtended(v=>({...v,theme:e.target.value}))}/></label>
         <label className="fj-field">Tujuan<textarea value={extended.purpose} onChange={e=>setExtended(v=>({...v,purpose:e.target.value}))}/></label>
@@ -209,6 +213,7 @@ export default function TulisJurnal(){
         <label className="fj-field">Evaluasi<textarea value={extended.evaluation} onChange={e=>setExtended(v=>({...v,evaluation:e.target.value}))}/></label>
         <label className="fj-field">Dokumentasi (tautan)<input inputMode="url" value={extended.documentation} onChange={e=>setExtended(v=>({...v,documentation:e.target.value}))}/></label>
       </details>
+      <div className="fj-sectionHead"><span>03</span><div><h2>{isMeeting?'Isi musyawarah':'Materi dan ringkasan'}</h2><p>{isMeeting?'Catat usulan, keputusan dan tindak lanjut.':'Isi materi atau ringkasan kegiatan yang akan dicetak.'}</p></div></div>
       {isMeeting?<>
         <label className="fj-field">Usulan<textarea rows={3} value={proposal} onChange={e=>setProposal(e.target.value)} placeholder="Usulan yang disampaikan"/></label>
         <label className="fj-field">Ringkasan<textarea rows={3} value={summary} onChange={e=>setSummary(e.target.value)}/></label>
@@ -221,8 +226,9 @@ export default function TulisJurnal(){
         <label className="fj-field">Pelaksanaan keputusan<textarea rows={2} value={execution} onChange={e=>setExecution(e.target.value)}/></label>
       </>:<>
         <label className="fj-field">Materi<textarea rows={2} value={material} onChange={e=>setMaterial(e.target.value)} placeholder="Materi kegiatan"/></label>
-        <label className="fj-field"><strong>Ringkasan</strong><textarea rows={7} value={summary} onChange={e=>setSummary(e.target.value)} placeholder="Isi jurnal"/></label>
-        <details className="fj-optional"><summary>Tambahan</summary>
+        <label className="fj-field">Ringkasan<textarea rows={7} value={summary} onChange={e=>setSummary(e.target.value)} placeholder="Isi jurnal"/></label>
+        <div className="fj-sectionHead"><span>04</span><div><h2>Hasil dan tindak lanjut</h2><p>Lengkapi jika informasi tersedia.</p></div></div>
+        <details className="fj-optional"><summary>Hasil, capaian dan evaluasi tindak lanjut <small>Opsional · ikut laporan cetak</small></summary>
           <label className="fj-field">Hasil<textarea rows={2} value={result} onChange={e=>setResult(e.target.value)}/></label>
           <label className="fj-field">Capaian<textarea rows={2} value={achievement} onChange={e=>setAchievement(e.target.value)}/></label>
           <label className="fj-field">Kendala<textarea rows={2} value={obstacles} onChange={e=>setObstacles(e.target.value)} placeholder="Kendala"/></label>
@@ -232,7 +238,7 @@ export default function TulisJurnal(){
         </details>
       </>}
       {error&&<div className="fj-error" role="alert">{error}</div>}
-      <div className="fj-actions"><Link href={minutesMode?'/notulensi':'/jurnal'} className="fj-secondary">Batal</Link><button type="button" className="fj-primary" disabled={saving} onClick={()=>void save()}>{saving?<LoaderCircle size={19}/>:<FileText size={19}/>} {saving?'Menyimpan…':minutesMode?'Simpan notulensi':'Simpan jurnal'}</button></div>
+      <div className="fj-actions fj-savebar"><Link href={minutesMode?'/notulensi':'/jurnal'} className="fj-secondary">Batal</Link><button type="button" className="fj-primary" disabled={saving} onClick={()=>void save()}>{saving?<LoaderCircle size={19}/>:<FileText size={19}/>} {saving?'Menyimpan…':minutesMode?'Simpan notulensi':'Simpan jurnal'}</button></div>
     </section>:<section className="fj-panel">
       <div className="fj-success"><CheckCircle2 size={38}/><h2>{minutesMode?'Notulensi berhasil disimpan':'Jurnal berhasil disimpan'}</h2></div>
       {analyzing&&<div className="fj-status"><Sparkles size={19}/> Groq sedang membaca jurnal dan mencari target yang relevan…</div>}
