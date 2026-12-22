@@ -42,7 +42,7 @@ export default function JournalDashboard(){
   useEffect(()=>{
     const controller=new AbortController();
     setLoading(true);setError('');
-    fetch('/api/journals?month='+encodeURIComponent(month),{signal:controller.signal})
+    fetch('/api/journals?mode=summary&month='+encodeURIComponent(month),{signal:controller.signal})
       .then(async r=>{const value=await r.json();if(!r.ok)throw Error(value.error||'Data jurnal tidak tersedia');return value})
       .then(value=>{if(!controller.signal.aborted)setJournals(Array.isArray(value)?value:[])})
       .catch(e=>{if(!controller.signal.aborted)setError(e instanceof Error?e.message:'Gagal memuat jurnal')})

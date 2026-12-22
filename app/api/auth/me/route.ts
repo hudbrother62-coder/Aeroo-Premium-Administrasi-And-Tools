@@ -1,12 +1,16 @@
 import {NextResponse} from 'next/server';
-import {db} from '@/lib/supabase-server';
+import {db,AEROO_SESSION_COOKIE} from '@/lib/supabase-server';
+import {cookies} from 'next/headers';
 import {readScopesForRole,writeScopesForRole,type Audience} from '@/lib/access';
 
+const publicViewer=()=>NextResponse.json({id:null,username:'publik',display_name:'Viewer publik',role:'VIEWER',public:true,active:true,read_scopes:readScopesForRole('VIEWER'),write_scopes:[],permissions:{}},{headers:{'Cache-Control':'private, no-store'}});
 export async function GET(){
+  // No session cookie means no DB session to verify. Never skips verification for a token.
+  if(!(await cookies()).get(AEROO_SESSION_COOKIE)?.value)return publicViewer();
   const supabase=await db();
   const {data,error}=await supabase.rpc('get_current_app_user');
   if(error)return NextResponse.json({error:'Sesi belum dapat diverifikasi.'},{status:503,headers:{'Cache-Control':'private, no-store'}});
-  if(!data?.length||!data[0].active)return NextResponse.json({id:null,username:'publik',display_name:'Viewer publik',role:'VIEWER',public:true,active:true,read_scopes:readScopesForRole('VIEWER'),write_scopes:[],permissions:{}},{headers:{'Cache-Control':'private, no-store'}});
+  if(!data?.length||!data[0].active)return publicViewer();
   const me=data[0];
   const [scopes,perms,classScope]=await Promise.all([
     supabase.from('user_audience_scopes').select('audience,can_read,can_write').eq('user_id',me.id),

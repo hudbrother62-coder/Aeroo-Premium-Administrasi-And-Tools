@@ -58,7 +58,7 @@ export default function AttendanceRecap({embedded=false,focusEventId='',individu
    const controller=new AbortController();let live=true;
    setLoading(true);setError('');setData(null);setParticipants([]);
    const activeMonths=monthsEnding(month,span);
-   Promise.allSettled(activeMonths.map(async m=>{
+   const fetchMonth=async(m:string)=>{
      const params=new URLSearchParams({month:m});
      if(audience)params.set('audience',audience);
      if(audience==='CABERAWIT'&&classId)params.set('class_id',classId);
@@ -69,7 +69,10 @@ export default function AttendanceRecap({embedded=false,focusEventId='',individu
      if(!json||json.month!==m||!json.summary||!Array.isArray(json.meetings)||!Array.isArray(json.individuals))
        throw Error('Format rekap '+m+' tidak valid.');
      return json as Recap;
-   })).then(results=>{
+   };
+   // Limit heavy monthly queries to two at a time on the shared database.
+   const loadMonths=async()=>{const results:PromiseSettledResult<Recap>[]=[];for(let i=0;i<activeMonths.length&&!controller.signal.aborted;i+=2){results.push(...await Promise.allSettled(activeMonths.slice(i,i+2).map(fetchMonth)));}return results;};
+   loadMonths().then(results=>{
      if(!live)return;
      const successful=results.filter((r):r is PromiseFulfilledResult<Recap>=>r.status==='fulfilled').map(r=>r.value);
      if(successful.length){

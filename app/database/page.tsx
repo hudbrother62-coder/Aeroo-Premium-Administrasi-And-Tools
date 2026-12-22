@@ -56,16 +56,15 @@ function DatabaseContent(){
   }
   useEffect(()=>{void loadMeta()},[]);
   useEffect(()=>{if(requestedCreate==='class')setShowClass(true);if(requestedCreate==='level')setShowLevel(true)},[requestedCreate]);
-  useEffect(()=>{void loadMembers()},[segment,classId,levelId,statusFilter,sort]);
+  useEffect(()=>{if(role)void loadMembers()},[role,segment,classId,levelId,statusFilter,sort]);
   useEffect(()=>setSelected([]),[segment,classId,levelId,statusFilter,sort]);
   useEffect(()=>{
     if(!role||archived||!['CABERAWIT','MUDA_MUDI'].includes(segment)){setClassCounts(null);return;}
     const c=new AbortController();
     setClassCounts(null);
-    fetch('/api/members?'+new URLSearchParams({segment,status:'ACTIVE',mode:'list'}),{cache:'no-store',signal:c.signal}).then(async r=>{
+    fetch('/api/members?'+new URLSearchParams({segment,status:'ACTIVE',mode:'counts'}),{cache:'no-store',signal:c.signal}).then(async r=>{
       if(!r.ok)throw new Error('Kelas belum dapat dihitung.');
-      const members:Member[]=await r.json();const next:Record<string,number>={};
-      for(const m of members){const distinct=new Set<string>(m.member_memberships?.filter(mm=>mm.effective&&mm.class_id).map(mm=>mm.class_id));for(const key of distinct)next[key]=(next[key]??0)+1;}
+      const next:Record<string,number>=await r.json();
       if(!c.signal.aborted)setClassCounts(next);
     }).catch(()=>{if(!c.signal.aborted)setClassCounts(null)});
     return()=>c.abort();

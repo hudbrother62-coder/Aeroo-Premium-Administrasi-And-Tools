@@ -6,6 +6,7 @@ import {useEffect,useState,type ReactNode} from 'react';
 import {Activity,ArrowRight,BarChart3,BookOpen,CalendarDays,CheckCircle2,ChevronRight,ClipboardCheck,Clock3,Download,FileText,Eye,GraduationCap,LogIn,RefreshCw,Target,Users,AlertCircle} from 'lucide-react';
 import {dashboardAttendanceRates,type DashboardAnalytics,type DashboardBucket,type DashboardGroup} from '@/lib/dashboard-analytics';
 import './dashboard.css';
+import {useSimpulSession} from '@/components/AppShell';
 
 type Task={id:string;title:string;journal_id?:string};
 type TaskFeed={todayEvents:Task[];unfinishedAttendance:Task[];draftJournals:Task[];overdueDecisions:Task[]};
@@ -74,8 +75,9 @@ function periodName(month:string,span:number){
 }
 export default function Home(){
   const [data,setData]=useState<Dashboard|null>(null);
-  const [loggedIn,setLoggedIn]=useState(false);
-  const [canOperate,setCanOperate]=useState(false);
+  const session=useSimpulSession();
+  const loggedIn=Boolean(session&&session.role!=='VIEWER');
+  const canOperate=loggedIn&&Boolean(session?.write_scopes?.length);
   const [error,setError]=useState('');
   const [loading,setLoading]=useState(true);
   const [tasks,setTasks]=useState<TaskFeed|null>(null);
@@ -92,17 +94,14 @@ export default function Home(){
     async function load(){
       setLoading(true);setError('');setData(null);setPublicTotals(null);
       try{
-        const auth=await fetch('/api/auth/me',{cache:'no-store',signal:controller.signal});
-        if(!auth.ok)throw new Error('Tidak dapat memeriksa akses pengguna.');
-        const user=await auth.json();
-        const signed=Boolean(user&&!user.public&&user.role!=='VIEWER');
+        const signed=loggedIn;
         const q=new URLSearchParams({month,span:String(span)});
         if(level)q.set('level_id',level);
         const response=await fetch((signed?'/api/dashboard':'/api/public/recap')+'?'+q.toString(),{cache:'no-store',signal:controller.signal});
         const result=await response.json();
         if(!response.ok)throw new Error(result.error||'Ringkasan belum dapat dimuat.');
         if(!alive)return;
-        if(signed)setData(result);else setPublicTotals(result);setLoggedIn(signed);setCanOperate(signed&&Array.isArray(user.write_scopes)&&user.write_scopes.length>0);
+        if(signed)setData(result);else setPublicTotals(result);
       }catch(e){
         if(!alive)return;
         // Keep the last successful charts visible if a refresh times out.
@@ -111,7 +110,7 @@ export default function Home(){
     }
     void load();
     return ()=>{alive=false;controller.abort();};
-  },[month,span,level,reload]);
+  },[month,span,level,reload,loggedIn]);
   useEffect(()=>{
     if(!loggedIn){setTasks(null);setTasksError(false);return;}
     let alive=true;
@@ -138,7 +137,7 @@ export default function Home(){
   const hasActions=Boolean(tasks?.unfinishedAttendance?.length||tasks?.draftJournals?.length||tasks?.overdueDecisions?.length);
   const period=periodName(month,span);
   if(!loggedIn)return <main className="simDashboard">
-    <div className="simHero"><div><h1>Ringkasan Simpul</h1><p>Angka agregat, tanpa identitas anggota.</p></div><Link href="/login">Masuk Petugas</Link></div>
+    <div className="simHero"><div><h1>Ringkasan Simpul</h1><p>{session===undefined?'Memeriksa akses petugas · ringkasan publik aman ditampilkan.':'Angka agregat, tanpa identitas anggota.'}</p></div><Link href="/login">Masuk Petugas</Link></div>
     <label>Bulan <input type="month" value={month} onChange={e=>e.target.value&&setMonth(e.target.value)}/></label>
     <label>Periode <select value={span} onChange={e=>setSpan(Number(e.target.value) as 1|3|6)}><option value="1">1 bulan</option><option value="3">3 bulan</option><option value="6">6 bulan</option></select></label>
     {loading?<p role="status">Memuat ringkasan…</p>:error?<p role="alert">{error}</p>:publicTotals?<dl>{['pertemuan','hadir','izin','alpa','belum'].map((key,i)=><div key={key}><dt>{['Pertemuan','Hadir','Izin','Alpa','Belum dicatat'][i]}</dt><dd>{number.format(publicTotals[key])}</dd></div>)}</dl>:null}

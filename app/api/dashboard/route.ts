@@ -14,16 +14,13 @@ export async function GET(req:NextRequest){
     return NextResponse.json({error:'Filter dashboard tidak valid.'},{status:400});
   try{
     const s=await db();
-    const {data:role,error:roleError}=await s.rpc('current_app_role');
-    if(roleError)throw roleError;
-    if(!role||role==='VIEWER')
-      return NextResponse.json({error:'Data rinci hanya untuk petugas.'},{status:role?403:401,headers:{'Cache-Control':'private, no-store'}});
     // All heavy scans are performed once in the bounded, permission-aware SQL snapshot.
     // Tasks are deliberately fetched from a separate route so their failure is nonfatal.
     const {data,error}=await s.rpc('dashboard_scope_snapshot_v1',{p_month:month,p_span:span});
+    if(error?.code==='42501')return NextResponse.json({error:'Data rinci hanya untuk petugas.'},{status:403,headers:{'Cache-Control':'private, no-store'}});
     if(error)throw error;
     const snapshot=data as Snapshot|null;
-    if(!snapshot||!Array.isArray(snapshot.events)||!Array.isArray(snapshot.people))throw new Error('Snapshot tidak lengkap.');
+    if(!snapshot||!['ADMIN','DEWAN_GURU','KELOMPOK'].includes(snapshot.role)||!Array.isArray(snapshot.events)||!Array.isArray(snapshot.people))throw new Error('Snapshot tidak lengkap.');
     const analytics=buildDashboardAnalytics({
       people:snapshot.people,events:snapshot.events,journals:snapshot.journals||[],
       levels:snapshot.levels||[],classes:snapshot.classes||[],

@@ -80,6 +80,9 @@ export default function TargetReview(){
   const [busy,setBusy]=useState(false);
   const [notice,setNotice]=useState('');
   const [overview,setOverview]=useState<Overview|null>(null);
+  const [overviewLoading,setOverviewLoading]=useState(false);
+  const [overviewError,setOverviewError]=useState('');
+  const [expandedGroups,setExpandedGroups]=useState<Record<string,boolean>>({});
   const [progressMonth,setProgressMonth]=useState(()=>new Date().toISOString().slice(0,7));
   const [showCreate,setShowCreate]=useState(false);
   const [form,setForm]=useState({level_id:'',class_id:'',code:'',title:'',description:'',target_value:'',target_unit:'',target_month:''});
@@ -142,10 +145,12 @@ export default function TargetReview(){
   useEffect(()=>{
     if(tab!=='progress'||!selected)return;
     const controller=new AbortController();
-    fetch('/api/targets/overview?version_id='+encodeURIComponent(selected)+'&month='+encodeURIComponent(progressMonth),{signal:controller.signal,cache:'no-store'})
+    setOverviewLoading(true);setOverviewError('');setOverview(null);
+    fetch('/api/targets/overview?mode=summary&version_id='+encodeURIComponent(selected)+'&month='+encodeURIComponent(progressMonth),{signal:controller.signal,cache:'no-store'})
       .then(async r=>{const data=await r.json();if(!r.ok)throw Error(data.error||'Rekap tidak dapat dimuat');return data;})
       .then(data=>{if(!controller.signal.aborted)setOverview(data)})
-      .catch(()=>{if(!controller.signal.aborted)setOverview(null)});
+      .catch(e=>{if(!controller.signal.aborted){setOverview(null);setOverviewError(e instanceof Error?e.message:'Progres belum dapat dimuat.')}})
+      .finally(()=>{if(!controller.signal.aborted)setOverviewLoading(false)});
     return()=>controller.abort();
   },[tab,selected,progressMonth]);
 
@@ -340,13 +345,14 @@ export default function TargetReview(){
             .filter(([r,subject,title])=>!query.trim()||[title,subject,String(r)].join(' ').toLocaleLowerCase('id-ID').includes(query.toLocaleLowerCase('id-ID')))
             .sort((a,b)=>Number(a[0])-Number(b[0]));
           const allRows=[...g.rows].sort((a,b)=>Number(a[0])-Number(b[0]));
+          const rowIndex=new Map(allRows.map(([r],i)=>[Number(r),i]));
           if(!rows.length)return null;
-          return <details key={g.name} className="tr-structure-group" open={Boolean(level||query)}>
+          return <details key={g.name} className="tr-structure-group" open={Boolean(level||query||expandedGroups[g.name])} onToggle={e=>{if(!level&&!query){const open=e.currentTarget.open;setExpandedGroups(v=>v[g.name]===open?v:{...v,[g.name]:open});}}}>
             <summary><span><GraduationCap size={19}/><strong>{g.display==='Remaja'?'Remaja (Muda-Mudi)':g.display}</strong><small>{rows.length} bagian</small></span><ChevronRight size={19}/></summary>
-            <div className="tr-structure-rows">{rows.map(([row,subject,title],index)=>{
+            <div className="tr-structure-rows">{(level||query||expandedGroups[g.name])&&rows.map(([row,subject,title],index)=>{
               const related=targetByRow.get(g.display+':'+row);
               const schedule=groupMonths[g.name]?.[String(row)]||[];
-              const sourceIndex=allRows.findIndex(([n])=>Number(n)===Number(row));
+              const sourceIndex=rowIndex.get(Number(row))??-1;
               const nextRow=sourceIndex<allRows.length-1?Number(allRows[sourceIndex+1][0]):Number.POSITIVE_INFINITY;
               const guidance=teacherGuidance({title,subject,level:g.display});
               return <div key={g.name+'-'+row} className="tr-structure-row">
@@ -373,7 +379,7 @@ export default function TargetReview(){
         <div className="tr-progress-bar"><span style={{width:Math.min(100,Math.max(0,c.percentage||0))+'%'}}/></div>
         <p className="tr-coverage">{c.observed}/{c.targets} target terbukti dari jurnal · {c.analyzed} jurnal dianalisis AI{c.indications?' · '+c.indications+' indikasi tambahan':''}</p>
       </article>)}</div>
-      {!overview?.classes?.length&&<div className="tr-notice">Belum ada kelas dengan target pada periode ini.</div>}
+      {overviewLoading?<div className="tr-notice" role="status">Memuat progres kelas…</div>:overviewError?<div className="tr-notice" role="alert">{overviewError}</div>:!overview?.classes?.length&&<div className="tr-notice">Belum ada kelas dengan target pada periode ini.</div>}
       <div className="tr-progress-explain"><p>Persentase menunjukkan cakupan materi yang tercatat diajarkan pada bulan terpilih, bukan nilai kemampuan setiap anak. Target yang baru terindikasi tidak dihitung selesai.</p></div>
       {canManage&&<p className="tr-progress-report-link"><a href="/jurnal/riwayat">Periksa jurnal per pertemuan <ArrowUpRight size={15}/></a></p>}
     </section>}

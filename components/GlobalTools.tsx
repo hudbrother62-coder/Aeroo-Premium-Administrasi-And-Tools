@@ -11,7 +11,8 @@ export default function GlobalTools({enabled,dark,drawerOpen,onToggleTheme}:{ena
   const timer=useRef<ReturnType<typeof setTimeout>|null>(null);
   useEffect(()=>{if(drawerOpen){setSearchOpen(false);setNoticeOpen(false)}},[drawerOpen]);
   useEffect(()=>{const handler=(e:KeyboardEvent)=>{if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();if(enabled)setSearchOpen(true)}if(e.key==='Escape'){setSearchOpen(false);setNoticeOpen(false)}};window.addEventListener('keydown',handler);return()=>window.removeEventListener('keydown',handler)},[enabled]);
-  useEffect(()=>{if(enabled)void loadNotices()},[enabled]);
+  // Do not compete with the first dashboard/list response for network and DB.
+  useEffect(()=>{if(!enabled)return;const timer=setTimeout(()=>void loadNotices().catch(()=>{}),2000);return()=>clearTimeout(timer)},[enabled]);
   useEffect(()=>{if(!searchOpen||query.trim().length<2){setGroups([]);return}if(timer.current)clearTimeout(timer.current);timer.current=setTimeout(async()=>{setSearching(true);const r=await fetch('/api/search?q='+encodeURIComponent(query));const j=await r.json();setGroups(r.ok?j.groups||[]:[]);setSearching(false)},220);return()=>{if(timer.current)clearTimeout(timer.current)}},[query,searchOpen]);
   async function loadNotices(){const r=await fetch('/api/notifications',{cache:'no-store'});if(!r.ok)return;const j=await r.json();setNotices(j.items||[]);setUnread(j.unread||0)}
   async function markRead(n:Notice){if(!n.read){await fetch('/api/notifications',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({keys:[n.key]})});setNotices(v=>v.map(x=>x.key===n.key?{...x,read:true}:x));setUnread(v=>Math.max(0,v-1))}}

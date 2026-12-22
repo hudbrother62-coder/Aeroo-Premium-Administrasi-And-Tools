@@ -37,11 +37,28 @@ export async function publicRecap(req:NextRequest){
 export async function publicTargetOverview(req:NextRequest){
  const month=req.nextUrl.searchParams.get('month')||jakartaDate().slice(0,7);
  if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(month))throw Error('Bulan tidak valid');
- const versions=await publicRows('versions');
- const version=req.nextUrl.searchParams.get('version_id')||versions[0]?.id||'__unversioned__';
- const targets=(await readRows('targets')).filter((t:any)=>version==='__unversioned__'?!t.version_id:t.version_id===version);
- const [classes,members,journals]=await Promise.all([publicRows('classes'),readRows('members'),readRows('journals')]);
- const records=journals.filter((j:any)=>j.state==='COMPLETED'&&j.journal_date?.startsWith(month)&&['CABERAWIT_CLASS','MUDA_MUDI_CLASS'].includes(j.journal_kind));
+ const s=await db();
+ const {data:role,error:roleError}=await s.rpc('current_app_role');
+ if(roleError||!['ADMIN','DEWAN_GURU','KELOMPOK'].includes(role))throw Error('Ringkasan hanya untuk petugas.');
+ // Read only the selected version and month, using the signed-in caller's RLS.
+ let version=req.nextUrl.searchParams.get('version_id');
+ if(!version){
+   const {data,error}=await s.from('target_versions').select('id').order('created_at',{ascending:false}).limit(1);
+   if(error)throw Error(error.message);
+   version=data?.[0]?.id||'__unversioned__';
+ }
+ const end=month+'-'+new Date(Number(month.slice(0,4)),Number(month.slice(5,7)),0).getDate();
+ const summaryMode=req.nextUrl.searchParams.get('mode')==='summary';
+ let targetQuery=s.from('learning_targets').select(summaryMode?'id,title,class_id,level_id,target_month,version_id':'*,levels(name),classes(name)').eq('active',true);
+ targetQuery=version==='__unversioned__'?targetQuery.is('version_id',null):targetQuery.eq('version_id',version);
+ const [t,c,m,j]=await Promise.all([
+   targetQuery,
+   s.from('classes').select('id,name,active,audience,level_id').eq('active',true),
+   s.from('members').select('id,member_memberships(id,member_id,class_id,level_id,valid_from,valid_to,ended_on,active)').eq('status','ACTIVE'),
+   s.from('journals').select('id,class_id,journal_kind,assessment,journal_date,state').eq('state','COMPLETED').gte('journal_date',month+'-01').lte('journal_date',end).in('journal_kind',['CABERAWIT_CLASS','MUDA_MUDI_CLASS'])
+ ]);
+ for(const r of [t,c,m,j])if(r.error)throw Error(r.error.message);
+ const targets=t.data||[],classes=c.data||[],members=(m.data||[]).map((p:any)=>({...p,member_memberships:(p.member_memberships||[]).map((x:any)=>({...x,effective:effectiveMembership(x)}))})),records=j.data||[];
  const summaries=classes.filter((c:any)=>c.active!==false&&['CABERAWIT','MUDA_MUDI'].includes(c.audience)).map((c:any)=>{
    const membershipRows=members.flatMap((p:any)=>(p.member_memberships||[]).filter((m:any)=>m.effective&&m.class_id===c.id));
    const memberCount=new Set(membershipRows.map((m:any)=>m.member_id).filter(Boolean)).size||members.filter((p:any)=>(p.member_memberships||[]).some((m:any)=>m.effective&&m.class_id===c.id)).length;
@@ -64,7 +81,7 @@ export async function publicTargetOverview(req:NextRequest){
    return {id:c.id,name:c.name,count:memberCount,percentage:assigned.length&&analyzed?Math.round(confirmed.size/assigned.length*100):null,
      targets:assigned.length,observed:confirmed.size,indications:indications.size,journals:meetings.length,analyzed};
  });
- return {version_id:version,targets,individual:[],classes:summaries};
+ return summaryMode?{version_id:version,classes:summaries}:{version_id:version,targets,individual:[],classes:summaries};
 }
 
 export async function readRows(resource:string){
@@ -87,7 +104,12 @@ export async function dataSummary(req:NextRequest){
  // Do not retrieve every historical attendance record (which can be truncated by PostgREST).
  const role=await s.rpc('current_app_role');
  if(role.error||!['ADMIN','DEWAN_GURU','KELOMPOK'].includes(role.data))throw Error('Ringkasan rinci hanya untuk petugas.');
- const [people,journals]=await Promise.all([readRows('members'),readRows('journals')]);
+ const [peopleResult,journalResult]=await Promise.all([
+   s.from('members').select('id,name,member_memberships(id,category_id,class_id,level_id,valid_from,valid_to,ended_on,active,categories(id,name,slug),classes(name),levels(name))').eq('status','ACTIVE'),
+   s.from('journals').select('id,member_id,state,journal_date').eq('state','COMPLETED').gte('journal_date',start).lte('journal_date',end)
+ ]);
+ if(peopleResult.error||journalResult.error)throw Error('Ringkasan anggota atau jurnal belum dapat dimuat.');
+ const people=(peopleResult.data||[]).map(p=>projectMember(p)),journals=journalResult.data||[];
  const recapMonths:any[]=[],missingMonths:string[]=[];
  // The six-month option must not launch six concurrent expensive queries.
  for(let index=0;index<monthRange.length;index+=2){
