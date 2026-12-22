@@ -184,7 +184,7 @@ export default function Home(){
       <div className="simMajor">
         <ChartCard title="Tren Kehadiran" subtitle={'Persentase hadir dari status terisi · '+period} action={<Link href={loggedIn?"/presensi/rekap":"/rekap?tab=presensi"} className="simTextLink">Detail <ArrowRight size={15}/></Link>}>
           {chartLine(trend)}
-          <div className="simLegend"><span><i className="simBlueLegend"/> Kehadiran aktual</span><span>Pending tidak dihitung dalam persentase</span></div>{data.levelMapping?.inferred>0&&<div className="simLegacyNotice">{number.format(data.levelMapping.inferred)} catatan lama dipetakan menurut kelas / keanggotaan yang tersedia. <span>Data asli tidak diubah.</span></div>}
+          <div className="simLegend"><span><i className="simBlueLegend"/> Kehadiran aktual</span><span>Pending tidak dihitung dalam persentase</span></div>{(data.levelMapping?.inferred>0||(!level&&data.levelMapping?.unmapped>0))&&<div className="simLegacyNotice">{data.levelMapping.inferred>0&&<p>{number.format(data.levelMapping.inferred)} baris tanpa snapshot jenjang dipetakan untuk periode dan filter ini dari kelas atau keanggotaan yang tersedia.</p>}{!level&&data.levelMapping.unmapped>0&&<p>{number.format(data.levelMapping.unmapped)} baris periode ini belum bisa dipetakan ke jenjang. Baris tersebut tetap masuk total semua jenjang, tetapi tidak muncul di grafik per jenjang.</p>}<span>Ini hitungan baris presensi, bukan orang unik. Data asli tidak diubah.</span></div>}
         </ChartCard>
         <ChartCard title={level?'Kehadiran per Kelas':'Kehadiran per Jenjang'} subtitle="Perbandingan persentase kehadiran tercatat">
           <HorizontalStats items={data.comparison} mode="attendance"/>
@@ -202,7 +202,7 @@ export default function Home(){
         <ChartCard title={span===1?'Pertemuan per Pekan':'Pertemuan per Bulan'} subtitle="Jumlah sesi presensi yang terdaftar">
           <VerticalStats items={trend.map(b=>({label:b.label,value:b.meetings}))}/>
         </ChartCard>
-        <ChartCard title={level?'Sebaran Anggota per Kelas':'Sebaran Anggota per Jenjang'} subtitle="Berdasarkan keanggotaan yang masih aktif">
+        <ChartCard title={level?'Sebaran Anggota per Kelas':'Sebaran Anggota per Jenjang'} subtitle={level?"Berdasarkan keanggotaan aktif pada jenjang terpilih":"Anggota bisa masuk lebih dari satu jenjang; total unik tidak dijumlah dari batang grafik"}>
           <VerticalStats items={data.distribution.map(x=>({label:x.name,value:x.count}))}/>
         </ChartCard>
       </div>

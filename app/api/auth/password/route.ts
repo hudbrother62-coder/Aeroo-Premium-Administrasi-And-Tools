@@ -1,10 +1,11 @@
 import {NextRequest,NextResponse} from 'next/server';
 import {db,AEROO_SESSION_COOKIE} from '@/lib/supabase-server';
+import {isSameRequestOrigin} from '@/lib/request-origin.mjs';
 const headers={'Cache-Control':'private, no-store'};
 export async function POST(req:NextRequest){
   if(!req.cookies.get(AEROO_SESSION_COOKIE)?.value)return NextResponse.json({error:'Login diperlukan.'},{status:401,headers});
   const origin=req.headers.get('origin');
-  if(origin!==req.nextUrl.origin)return NextResponse.json({error:'Asal permintaan tidak sesuai.'},{status:403,headers});
+  if(!isSameRequestOrigin(origin,req.nextUrl.origin,req.headers.get('host'),Boolean(process.env.VERCEL_ENV)))return NextResponse.json({error:'Asal permintaan tidak sesuai.'},{status:403,headers});
   try{
     const input=await req.json();const old=input?.current_password;const next=input?.new_password;
     if(typeof old!=='string'||typeof next!=='string'||next.length<12||Buffer.byteLength(old)>72||Buffer.byteLength(next)>72||old===next)

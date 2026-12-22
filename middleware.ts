@@ -1,12 +1,13 @@
 import {NextRequest,NextResponse} from 'next/server';
 import {AEROO_SESSION_COOKIE,AEROO_SUPABASE_URL,AEROO_SUPABASE_PUBLISHABLE_KEY} from './lib/supabase-config';
 import {isPublic,isStaff} from './lib/privacy-policy.mjs';
+import {isSameRequestOrigin} from './lib/request-origin.mjs';
 const noStore={'Cache-Control':'private, no-store'};
 export async function middleware(req:NextRequest){
  const p=req.nextUrl.pathname, method=req.method;
  if(!['GET','HEAD','OPTIONS'].includes(method)){
   const origin=req.headers.get('origin');
-  if(origin&&origin!==req.nextUrl.origin)return NextResponse.json({error:'Asal permintaan tidak sesuai.'},{status:403,headers:noStore});
+  if(origin&&!isSameRequestOrigin(origin,req.nextUrl.origin,req.headers.get('host'),Boolean(process.env.VERCEL_ENV)))return NextResponse.json({error:'Asal permintaan tidak sesuai.'},{status:403,headers:noStore});
  }
  if(isPublic(method,p)||p==='/simpul-logo.webp')return NextResponse.next();
  const token=req.cookies.get(AEROO_SESSION_COOKIE)?.value;

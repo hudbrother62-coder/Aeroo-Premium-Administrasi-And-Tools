@@ -384,7 +384,7 @@ export default function TargetReview(){
         <h3>Tambah target pembelajaran</h3><div className="tr-form-grid">
           <label>Jenjang<select required value={form.level_id} onChange={e=>setForm(v=>({...v,level_id:e.target.value,class_id:''}))}><option value="">Pilih jenjang</option>{levels.map(l=><option key={l.id} value={l.id}>{l.name}</option>)}</select></label>
           <label>Kelas (opsional)<select value={form.class_id} onChange={e=>setForm(v=>({...v,class_id:e.target.value}))}><option value="">Semua kelas</option>{classes.filter(c=>!form.level_id||c.level_id===form.level_id).map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
-          <label>Bulan (opsional)<input type="month" value={form.target_month} onChange={e=>setForm(v=>({...v,target_month:e.target.value}))}/></label>
+          <label>Bulan target<input type="month" required value={form.target_month} onChange={e=>setForm(v=>({...v,target_month:e.target.value}))}/></label>
           <label>Kode<input value={form.code} onChange={e=>setForm(v=>({...v,code:e.target.value}))}/></label>
           <label className="tr-wide">Materi / Target<input required value={form.title} onChange={e=>setForm(v=>({...v,title:e.target.value}))}/></label>
           <label className="tr-wide">Deskripsi<textarea value={form.description} onChange={e=>setForm(v=>({...v,description:e.target.value}))}/></label>

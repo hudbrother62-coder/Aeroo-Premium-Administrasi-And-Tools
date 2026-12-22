@@ -150,7 +150,7 @@ function DatabaseContent(){
     const form=new FormData();form.set('file',file);
     const r=await fetch('/api/members/spreadsheet',{method:'POST',body:form});const j=await r.json();setBusy(false);
     if(!r.ok){setError((j.error||'Impor gagal.')+(j.errors?.length?' '+j.errors.slice(0,8).join(' '):''));setMessage('');return}
-    setMessage(`${j.inserted} anggota ditambah, ${j.updated||0} diperbarui.${j.errors.length?' '+j.errors.slice(0,4).join(' '):''}`);await loadMembers(true);
+    setMessage(`${j.inserted} anggota ditambah, ${j.updated||0} diperbarui.${j.errors.length?' '+j.errors.slice(0,4).join(' '):''}${j.warnings?.length?' '+j.warnings.slice(0,4).join(' '):''}`);await loadMembers(true);
   }
   async function moveMember(id:string,to:string){
     if(!canWrite)return;setError('');

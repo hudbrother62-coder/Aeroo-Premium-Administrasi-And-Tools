@@ -62,3 +62,16 @@ test('percentage shares exclude pending and sum across recorded H/I/A',()=>{
  const view=analytics.buildDashboardAnalytics({people:[],events:[event],journals:[],levels:[],classes:[],month:'2026-10',span:1});
  assert.equal(view.attendance.total,4);assert.equal(view.attendance.pending,1);assert.equal(view.attendance.percentage,50);
 });
+
+test('weekly and multi-month trends use the same inferred placement as the selected level totals',()=>{
+  const person={id:'m',member_memberships:[{active:true,valid_from:'2026-01-01',level_id:'paud',class_id:'cpaud',categories:{slug:'caberawit'}}]};
+  const events=[{id:'e',state:'COMPLETED',event_date:'2026-10-05',attendance_records:[{member_id:'m',status:'H'}]}];
+  const base={people:[person],events,journals:[],levels,classes,month:'2026-10',levelId:'paud'};
+  for(const span of [1,3,6]){
+    const result=analytics.buildDashboardAnalytics({...base,span});
+    assert.equal(result.attendance.total,1);
+    assert.equal(result.levelMapping.inferred,1);
+    assert.equal(result.trend.reduce((n,b)=>n+b.total,0),1);
+    assert.equal(result.trend.reduce((n,b)=>n+b.present,0),1);
+  }
+});
