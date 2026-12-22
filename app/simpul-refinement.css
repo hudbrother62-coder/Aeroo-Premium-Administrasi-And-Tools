@@ -45,3 +45,63 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .loginCard .loginSubmit:disabled{background:var(--surface-3)!important;color:var(--muted)!important;border:1px solid var(--border)!important;box-shadow:none!important}
 .viewerLoginButton{text-decoration:none!important}
 @media(min-width:980px){.publicShell .desktopSidebar .sideActions{margin-top:24px}.publicShell .desktopSidebar .navList{flex:0 0 auto}.publicShell .desktopSidebar .viewerAccess{gap:10px}}
+
+/* Mobile density pass. Only scoped visual changes; tables retain contained scroll. */
+@media(max-width:520px){
+ .appShell .pageContent{padding:8px 10px calc(78px + env(safe-area-inset-bottom))!important}
+ .appShell.publicShell .pageContent{padding-bottom:16px!important}
+ .mobileHeader{height:44px!important;padding-block:2px!important}
+ .mobileHeader .mobileMenuButton,.mobileHeader .headerTheme{width:40px!important;height:40px!important}
+ .mobileHeader .headerLogin{min-height:40px}
+ .mobileBottomNav{left:4px!important;right:4px!important;bottom:calc(4px + env(safe-area-inset-bottom))!important;padding:2px 3px!important;gap:2px!important;background:var(--surface)!important;backdrop-filter:none!important}
+ .mobileBottomNav .navItem,.mobileBottomNav .bottomNavMore{min-height:44px!important;padding:3px 2px!important;gap:2px!important;font-size:10px!important;line-height:1.1}
+ .mobileBottomNav .navIcon,.mobileBottomNav .bottomNavMore span{height:19px!important;width:22px!important}
+ .mobileBottomNav .navIcon svg,.mobileBottomNav .bottomNavMore svg{width:17px!important;height:17px!important}
+ .mobileBottomNav .navItem>span:last-child{line-height:1.1}
+ .appShell:has(.simDashboard) .mobileQuickFab,.appShell:has(.journalWorkspace) .mobileQuickFab,.appShell:has(.attendanceRoute) .mobileQuickFab{display:none!important}
+ .pageHeader{gap:6px!important;margin-bottom:9px!important}
+ .pageHeader h1{font-size:22px;line-height:1.2;margin:0}
+ .attendanceRouteTabs{margin-bottom:9px;gap:4px;padding:3px}
+ .attendanceRouteTab{min-height:40px;padding:5px;font-size:11px}
+ .attendanceStartIntro{margin-bottom:5px}
+ .attendanceStartIntro h2{font-size:14px}
+ .attendanceStartCard{padding:12px!important}
+ .attendanceSteps{gap:4px;margin-bottom:10px}
+ .attendanceSteps span{font-size:10px;padding:6px 4px}
+ .attendanceStartCard .attendanceFormGrid,.attendanceFilters.attendanceRecapFilters,.journalFilterBar,.compactReportFilters{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:6px 8px!important}
+ .attendanceStartCard .attendanceFormGrid>label,.attendanceFilters>label,.journalFilterBar>label,.compactReportFilters>label{grid-column:auto;gap:3px;font-size:11px;line-height:1.25;min-width:0}
+ .attendanceStartCard .attendanceFormGrid>label.span2,.compactReportFilters>label.span2{grid-column:1/-1}
+ .attendanceStartCard .attendanceFormGrid .input,.attendanceStartCard .attendanceFormGrid .select,.attendanceFilters .input,.attendanceFilters .select,.journalFilterBar .input,.journalFilterBar .select,.compactReportFilters .input,.compactReportFilters .select{min-height:40px!important;height:40px!important;max-width:100%;width:100%;min-width:0;padding:5px 8px!important;border-radius:7px;font-size:13px!important}
+ .attendanceRecap .attendanceRecapHead{gap:5px;margin-bottom:8px}
+ .attendanceRecapHead .row{display:flex;flex-wrap:nowrap;gap:5px}
+ .attendanceRecapHead .btn{white-space:nowrap;min-height:40px;font-size:11px;padding:0 8px}
+ .journalWorkspace .journalMainHeader{margin-bottom:7px}
+ .journalWorkspace .journalMainHeader h1{font-size:22px;margin:2px 0}
+ .journalWorkspace .journalHeaderActions{display:flex;flex-wrap:nowrap;gap:5px;margin-top:5px}
+ .journalWorkspace .journalHeaderActions .btn{min-height:40px;white-space:nowrap;font-size:11px;padding:0 8px}
+ .journalWorkspace .journalSubnav{margin-bottom:8px;gap:2px}
+ .journalWorkspace .journalSubnav a{padding:8px 9px;min-height:40px;font-size:11px}
+ .journalWorkspace .journalEasyEntry{display:none} /* duplicate of header/subnavigation, not a unique action */
+ .journalWorkspace .journalFilterBar{padding:8px!important}
+ .journalWorkspace .journalMetrics{gap:6px;margin-top:8px}
+ .journalWorkspace .journalMetric{min-height:0;padding:9px;gap:4px}
+ .journalWorkspace .journalMetric strong{font-size:26px}
+ .journalWorkspace .journalMetric>span,.journalWorkspace .journalMetric small{font-size:11px;line-height:1.25}
+ .compactReportFilters{margin-top:8px!important}
+ .compactReportActions{display:flex!important;flex-wrap:nowrap!important;gap:5px!important;max-width:100%;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:thin}
+ .compactReportActions .btn{flex:0 0 auto;white-space:nowrap;font-size:11px;min-height:40px;padding:0 8px;margin-top:0}
+ .appShell:has(.compactReportFilters) .mobileQuickFab{display:none!important}
+ .appShell .tableWrap{max-width:100%;overflow-x:auto;overscroll-behavior-x:contain}
+ .fj-savebar,.journalEntryForm .journalFormActions{bottom:calc(53px + env(safe-area-inset-bottom))}
+}
+@media(max-width:520px){
+ .attendanceRoute .attendanceRouteTabs{grid-template-columns:repeat(4,minmax(0,1fr));gap:3px}
+ .attendanceRoute .attendanceRouteTab{flex-direction:column;gap:2px;padding:3px 1px;font-size:10px;line-height:1.15;min-height:44px}
+ .attendanceRoute .attendanceRouteTab svg{width:15px;height:15px;flex-shrink:0}
+ .journalWorkspace .journalSubnav{flex-wrap:nowrap!important;overflow-x:auto!important;scrollbar-width:thin}
+ .journalWorkspace .journalSubnav a{flex:0 0 auto;white-space:nowrap;font-size:11px;padding:6px 7px}
+}
+
+.mobileMoreAdd{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;min-height:44px;border:1px solid var(--border);background:var(--primary-soft);color:var(--primary);border-radius:8px;font-size:13px;font-weight:650;margin-bottom:8px}
+@media(max-width:520px){.appShell .mobileQuickFab{display:none!important}.mobileQuickPanel,.mobileMorePanel{bottom:calc(64px + env(safe-area-inset-bottom))!important}}
+@media(max-width:520px){.journalWorkspace .journalSubnav{gap:0}.journalWorkspace .journalSubnav a{flex:1 0 auto;justify-content:center;padding:6px 4px;font-size:11px}}

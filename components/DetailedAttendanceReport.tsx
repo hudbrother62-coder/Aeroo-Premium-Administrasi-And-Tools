@@ -29,14 +29,14 @@ export default function DetailedAttendanceReport(){
   return <section className="card section">
     <h2>Laporan Presensi Terperinci</h2>
     <p className="itemMeta">Pratinjau web dan unduhan memakai satu sumber data. Rekap tidak menganggap catatan belum diisi sebagai Alpa.</p>
-    <div className="formGrid section">
+    <div className="formGrid section compactReportFilters">
       <label>Mulai<input className="input" type="date" value={from} onChange={e=>{setFrom(e.target.value);setReport(null)}}/></label>
       <label>Sampai<input className="input" type="date" value={to} onChange={e=>{setTo(e.target.value);setReport(null)}}/></label>
       <label>Kategori<select className="select" value={audience} onChange={e=>{setAudience(e.target.value);setReport(null)}}>
         {audiences.map(([id,name])=><option key={id} value={id}>{name}</option>)}
       </select></label>
     </div>
-    <div className="taskLinks section"><button className="btn" disabled={loading||!from||!to||from>to} onClick={()=>void load()}>{loading?'Memuat…':'Tampilkan laporan'}</button>
+    <div className="taskLinks section compactReportActions"><button className="btn" disabled={loading||!from||!to||from>to} onClick={()=>void load()}>{loading?'Memuat…':'Tampilkan laporan'}</button>
       {(['xlsx','docx','pdf'] as const).map(f=><a className="btn ghost" key={f} href={'/api/reports/export?'+query()+'&format='+f}>{f==='xlsx'?'Excel':f==='docx'?'Word':'PDF'}</a>)}
     </div>
     {error&&<div className="notice error section">{error}</div>}

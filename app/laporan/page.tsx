@@ -74,7 +74,7 @@ export default function ReportPage(){
         <h2>Buat Laporan</h2>
         <div className="tabBar"><button className={mode==='individual'?'tab active':'tab'} onClick={()=>setMode('individual')}>Individu</button><button className={mode==='class'?'tab active':'tab'} onClick={()=>setMode('class')}>Kelas</button></div>
         {loadingOptions&&<p role="status">Memuat pilihan peserta, kelas, dan template…</p>}
-        <div className="formGrid">
+        <div className="formGrid compactReportFilters">
           <label>Kelas<select className="select" value={classFilter} onChange={e=>{setClassFilter(e.target.value);setMemberId('')}}><option value="">Semua kelas</option>{classOptions.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
           {mode==='individual'&&<label>Individu<select className="select" value={memberId} onChange={e=>setMemberId(e.target.value)}><option value="">Pilih</option>{visibleMembers.map(m=><option key={m.id} value={m.id}>{m.name}</option>)}</select></label>}
 <label>Versi target<select className="select" value={versionId} onChange={e=>setVersionId(e.target.value)}><option value="">Pilih versi target</option><option value="__unversioned__">Target manual tanpa versi</option>{versions.map(v=><option key={v.id} value={v.id}>{v.title} · v{v.version}</option>)}</select></label>
@@ -88,13 +88,15 @@ export default function ReportPage(){
         {!aiNote&&mode==='class'&&<label>Catatan kelas (opsional)<textarea className="textarea" value={manualNote} onChange={e=>setManualNote(e.target.value)}/></label>}
         <details className="notice section"><summary>Placeholder template</summary><div className="itemMeta section"><strong>{'{{NAMA}}'}</strong>, {'{{PERIODE}}'}, {'{{KELAS}}'}, {'{{JENJANG}}'}, {'{{HADIR}}'}, {'{{IZIN}}'}, {'{{ALFA}}'}, {'{{KEHADIRAN}}'}, {'{{PROGRES}}'}, {'{{CATATAN}}'}</div></details>
         {error&&<div className="notice error section">{error}</div>}{message&&<div className="notice section">{message}</div>}
+        <div className="compactReportActions section">
         <button className="btn section" onClick={()=>void generate()} disabled={loading||loadingOptions||!versionId||(mode==='individual'&&!memberId)||(mode==='class'&&!classFilter)}>{loading?'Menyusun laporan…':'Cetak'}</button>
         <button className="btn section" onClick={()=>void generate(true)} disabled={loading||loadingOptions||!versionId||(mode==='individual'&&!memberId)||(mode==='class'&&!classFilter)}>Pratinjau</button>
+        </div>
         {preview&&<div className="section"><h2>{preview.title}</h2><table><tbody>{Object.entries(preview.values||{}).map(([k,v])=><tr key={k}><th>{k}</th><td>{String(v)}</td></tr>)}</tbody></table>{(preview.individuals||[{name:'Perkembangan target',details:preview.details}]).map((p:any,i:number)=><div key={i}><h3>{p.name}</h3><table><thead><tr><th>Target</th><th>Nilai</th><th>Catatan</th></tr></thead><tbody>{(p.details||[]).map((d:any,j:number)=><tr key={j}><td>{d.target}</td><td>{d.value??'Belum dinilai'}</td><td>{d.note}</td></tr>)}</tbody></table></div>)}</div>}
       </section>
       <form className="card writeOnly" onSubmit={upload}>
         <h2>Upload Template</h2>
-        <div className="formGrid">
+        <div className="formGrid compactReportFilters">
           <label>Nama template<input className="input" name="name" required/></label>
           <label>Jenis<select className="select" name="kind" required><option value="pptx">PowerPoint</option><option value="docx">Word</option></select></label>
           <label className="span2">File<input className="input" type="file" name="file" accept=".pptx,.docx" required/></label>
