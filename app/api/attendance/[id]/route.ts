@@ -81,7 +81,7 @@ export async function POST(req:NextRequest,{params}:{params:Promise<{id:string}>
       const x=await s.rpc('simpul_finalize_with_exception',{p_event_id:id,p_reason:reason});
       if(x.error)return NextResponse.json({error:'Pengecualian tidak tersimpan; muat ulang dan periksa ulang status.'},{status:409});
     }else{
-      const x=await s.from('attendance_events').update({state:'COMPLETED'}).eq('id',id).eq('state','ONGOING').select('id').maybeSingle();
+      const x=await s.rpc('simpul_finalize_attendance',{p_event_id:id});
       if(x.error||!x.data)return NextResponse.json({error:x.error?.code==='23514'?'Masih ada presensi berstatus Belum dicatat.':'Kegiatan belum berhasil diselesaikan.'},{status:409});
     }
     return NextResponse.json({ok:true},{headers:{'Cache-Control':'private, no-store'}});
