@@ -1,41 +1,19 @@
-const test=require('node:test');
-const assert=require('node:assert/strict');
-const fs=require('node:fs');
-const read=path=>fs.readFileSync(path,'utf8');
-const shell=read('components/AppShell.tsx');
-const middle=read('middleware.ts');
-const dashboard=read('app/page.tsx');
-const database=read('app/database/page.tsx');
-const journal=read('app/jurnal/page.tsx');
-const recap=read('app/rekap/page.tsx');
-const history=read('app/presensi/riwayat/page.tsx');
-const detailedRecap=read('app/presensi/rekap/page.tsx');
-
-test('anonymous and viewer accounts get the same read-only sidebar',()=>{
-  const match=shell.match(/const viewerRoutes=new Set\(\[([^\]]+)\]\)/);
-  assert.ok(match,'Viewer allowlist must exist');
-  const routes=Array.from(match[1].matchAll(/'([^']+)'/g),m=>m[1]);
-  assert.deepEqual(routes,['/','/agenda','/database','/presensi','/jurnal','/target','/rekap']);
-  assert.ok(shell.includes("(!user||user.role==='VIEWER')?nav.filter(x=>viewerRoutes.has(x.href))"));
-  for(const restricted of ['/presensi/buat','/laporan','/catatan','/tim-akses','/pengaturan'])assert.ok(!routes.includes(restricted));
+const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs');
+const shell=fs.readFileSync('components/AppShell.tsx','utf8');
+test('anonymous and Viewer both get aggregate-only sidebar',()=>{
+  assert.match(shell,/const viewerRoutes=new Set\(\['\/'\]\)/);
+  assert.match(shell,/viewerRoutes\.has/);
 });
-test('viewer public links resolve to read-only URLs',()=>{
-  assert.ok(middle.includes("'/agenda/kalender'"));
-  assert.ok(middle.includes("'/presensi/riwayat'"));
-  assert.ok(middle.includes("'/presensi/rekap'"));
-  assert.ok(shell.includes("?'/presensi/riwayat':item.href"));
-  assert.ok(shell.includes("user?.role!=='VIEWER'&&!!user&&<Link href=\"/presensi\""));
-  assert.ok(middle.includes("'/api/targets/catalog'"));
-  assert.ok(shell.includes('Daftar Kegiatan'));
-  assert.ok(dashboard.includes('loggedIn?"/presensi/rekap":"/rekap?tab=presensi"'));
-  assert.ok(dashboard.includes('loggedIn?"/laporan":"/rekap"'));
+test('direct viewer URLs deny details, exports, forms, and write entry points',async()=>{
+  const {isPublic,isStaff}=await import('../lib/privacy-policy.mjs');
+  for(const p of ['/laporan','/agenda','/database','/jurnal','/presensi/riwayat','/presensi/rekap','/api/attendance/export','/api/members/spreadsheet','/api/reports/summary','/api/report-templates'])assert.equal(isPublic('GET',p),false,p);
+  for(const p of ['/api/public/visit','/api/attendance','/api/report-templates'])assert.equal(isPublic('POST',p),false,p);
+  assert.equal(isPublic('GET','/api/public/recap'),true);
+  assert.equal(isStaff('VIEWER'),false);
 });
-test('viewer cannot navigate from read-only screens into restricted forms',()=>{
-  assert.ok(database.includes("role==='VIEWER'?<span className=\"mobileMemberName\""));
-  assert.ok(database.includes("role!=='VIEWER'&&<Link className=\"mobileMemberDetail\""));
-  assert.ok(journal.includes("role!=='VIEWER'&&<nav className=\"journalSubnav\""));
-  assert.ok(recap.includes("role!=='VIEWER'&&<div className=\"taskLinks\""));
-  assert.ok(history.includes('writeScopes.length>0?<Link href=\"/presensi\"'));
-  assert.ok(detailedRecap.includes('href=\"/presensi/riwayat\"'));
-  assert.ok(history.includes("writeScopes.includes(e.audience as Audience)&&<Link"));
+test('middleware actually checks backend role and fails closed',()=>{
+  const middleware=fs.readFileSync('middleware.ts','utf8');
+  assert.match(middleware,/rpc\/current_app_role/);
+  assert.match(middleware,/!isStaff\(role\)/);
+  assert.match(middleware,/role\?403:401/);
 });

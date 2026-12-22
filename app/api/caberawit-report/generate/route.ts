@@ -5,7 +5,6 @@ import {appendReportDetails,replaceReportXml,escapeXml as esc,validateOfficeTemp
 import {reportMemberships,reportTargets,snapshotPlacements} from '@/lib/report-scope';
 import {latestProgressRows,validDate,summarizeProgress} from '@/lib/domain';
 import {AlignmentType,Document,HeadingLevel,Packer,Paragraph,Table,TableCell,TableRow,TextRun} from 'docx';
-import {analyzeJson} from '@/lib/gemini';
 
 export const runtime='nodejs';
 
@@ -15,7 +14,7 @@ function response(body:Uint8Array,contentType:string,fileName:string){
 
 export async function POST(req:NextRequest){
   try{
-    const b=await req.json();
+    const b=await req.json();if(b.ai_note)return NextResponse.json({error:'Catatan otomatis dinonaktifkan. Gunakan catatan manual.'},{status:400});
     const memberId=String(b.member_id??'');
     const from=String(b.period_start??'');
     const to=String(b.period_end??'');
@@ -44,11 +43,6 @@ export async function POST(req:NextRequest){
     const latest=new Map<string,any>();for(const row of pr){if(row.target_id&&!latest.has(row.target_id))latest.set(row.target_id,row)}
     const details=assigned.map(t=>({...latest.get(t.id),learning_targets:{title:t.title}}));
     let notes=pr.slice(0,5).map(x=>`${x.learning_targets?.title?x.learning_targets.title+': ':''}${x.progress_note}`).join(' | ')||'Belum ada catatan progres.';
-    if(b.ai_note){
-      const result=await analyzeJson<{note:string}>('Tulis satu paragraf catatan perkembangan yang faktual berdasarkan data. Jangan mengarang pencapaian, tanggal, atau diagnosis. Kembalikan JSON {"note":"..."}. Instruksi tambahan pengguna: '+String(b.ai_instruction??'').slice(0,500),{name:member.data.name,attendance:{H,I,A},progress:pr.slice(0,20).map(x=>({target:x.learning_targets?.title,value:x.progress_value,note:x.progress_note}))});
-      if(result?.note)notes=String(result.note).slice(0,2000);
-      else return NextResponse.json({error:'Catatan otomatis belum tersedia. Coba tanpa catatan otomatis.'},{status:503});
-    }
     const m:any=member.data;
     const vals:Record<string,string>={
       NAMA:m.name,PERIODE:`${from} s.d. ${to}`,KELAS:Array.from(new Set(placements.map(p=>p.class_name).filter(Boolean))).join(', ')||'-',JENJANG:Array.from(new Set(placements.map(p=>p.level_name).filter(Boolean))).join(', ')||'-',

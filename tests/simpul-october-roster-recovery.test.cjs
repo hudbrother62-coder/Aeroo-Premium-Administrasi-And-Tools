@@ -36,14 +36,16 @@ test('old marked records are reopened instead of creating duplicate sessions',()
   assert.match(form,/window\.history\.replaceState/);
 });
 
-test('historical empty-only restore leaves current class roster synchronization intact',()=>{
-  assert.match(detail,/data\.event_date>=today/);
-  assert.match(detail,/sync_caberawit_attendance_roster/);
-  assert.match(detail,/data\.event_date>='2026-10-01'/);
-  assert.match(detail,/simpul_restore_empty_caberawit_roster/);
-  assert.match(detail,/if\(Number\(restored\)>0\)/);
-  assert.match(form,/Muat ulang peserta/);
-  assert.match(form,/href="\/presensi\/riwayat"/);
+test('Caberawit roster sync is explicit and never runs in GET',()=>{
+  const get=detail.split('export async function PATCH')[0];
+  const post=detail.split('export async function POST')[1];
+  assert.doesNotMatch(get,/sync_caberawit_attendance_roster|simpul_restore_empty_caberawit_roster/);
+  assert.match(post,/sync_caberawit_attendance_roster/);
+  assert.match(post,/simpul_restore_empty_caberawit_roster/);
+  assert.match(post,/has_app_permission/);
+  assert.match(post,/can_write_event/);
+  assert.match(form,/Sinkronkan daftar peserta/);
+  assert.doesNotMatch(form,/Tandai yang tampil Hadir|allPresent|Urungkan Semua H/);
 });
 
 test('history and official recap require at least one recorded H I A',()=>{

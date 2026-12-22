@@ -1,7 +1,8 @@
 'use client';
 
 import Link from 'next/link';
-import {FormEvent,useEffect,useMemo,useRef,useState} from 'react';
+import {useSearchParams} from 'next/navigation';
+import {FormEvent,Suspense,useEffect,useMemo,useRef,useState} from 'react';
 import {Archive,Download,FileUp,RotateCcw,Trash2,Users} from 'lucide-react';
 import {type Role,type Audience,readScopesForRole,writeScopesForRole} from '@/lib/access';
 
@@ -11,12 +12,16 @@ type Category={id:string;name:string;slug:string};
 type LevelRow={id:string;name:string;active?:boolean};
 const tabs=[['ALL','Semua'],['KELOMPOK','Kelompok'],['CABERAWIT','Caberawit'],['MUDA_MUDI','Muda-Mudi'],['IBU_IBU','Ibu-Ibu']] as const;
 
-export default function DatabasePage(){
+export default function DatabasePage(){return <Suspense fallback={<main><p>Memuat database…</p></main>}><DatabaseContent/></Suspense>}
+function DatabaseContent(){
+  const requestedCreate=useSearchParams().get('create');
   const[segment,setSegment]=useState('ALL'),[q,setQ]=useState(''),[classId,setClassId]=useState(''),[levelId,setLevelId]=useState(''),[statusFilter,setStatusFilter]=useState(()=>typeof window!=='undefined'&&new URLSearchParams(window.location.search).get('archived')==='1'?'INACTIVE':'ACTIVE'),[sort,setSort]=useState('source'),[office,setOffice]=useState('');
   const[data,setData]=useState<Member[]>([]),[classes,setClasses]=useState<ClassRow[]>([]),[categories,setCategories]=useState<Category[]>([]),[levels,setLevels]=useState<LevelRow[]>([]);
   const[readableScopes,setReadableScopes]=useState<Audience[]>([]),[writableScopes,setWritableScopes]=useState<Audience[]>([]);
    const[role,setRole]=useState<Role|null>(null),[selected,setSelected]=useState<string[]>([]),[bulkCategories,setBulkCategories]=useState<string[]>([]),[bulkClass,setBulkClass]=useState('');
   const[showClass,setShowClass]=useState(false),[className,setClassName]=useState('');
+  const[showLevel,setShowLevel]=useState(false),[levelName,setLevelName]=useState('');
+  const[classCounts,setClassCounts]=useState<Record<string,number>|null>(null);
   const[loading,setLoading]=useState(true),[busy,setBusy]=useState(false),[message,setMessage]=useState(''),[error,setError]=useState('');
   const upload=useRef<HTMLInputElement>(null);
   const canWrite=role==='ADMIN'||writableScopes.length>0;
@@ -49,9 +54,34 @@ export default function DatabasePage(){
        if(uv.role!=='ADMIN')setSegment(read.includes('CABERAWIT')?'CABERAWIT':read.includes('KELOMPOK')?'KELOMPOK':read[0]||'CABERAWIT');
     }catch(e){setError(e instanceof Error?e.message:'Gagal memuat filter database.')}
   }
-  useEffect(()=>{void loadMeta();const create=new URLSearchParams(window.location.search).get('create');if(create==='class')setShowClass(true)},[]);
+  useEffect(()=>{void loadMeta()},[]);
+  useEffect(()=>{if(requestedCreate==='class')setShowClass(true);if(requestedCreate==='level')setShowLevel(true)},[requestedCreate]);
   useEffect(()=>{void loadMembers()},[segment,classId,levelId,statusFilter,sort]);
   useEffect(()=>setSelected([]),[segment,classId,levelId,statusFilter,sort]);
+  useEffect(()=>{
+    if(!role||archived||!['CABERAWIT','MUDA_MUDI'].includes(segment)){setClassCounts(null);return;}
+    const c=new AbortController();
+    setClassCounts(null);
+    fetch('/api/members?'+new URLSearchParams({segment,status:'ACTIVE',mode:'list'}),{cache:'no-store',signal:c.signal}).then(async r=>{
+      if(!r.ok)throw new Error('Kelas belum dapat dihitung.');
+      const members:Member[]=await r.json();const next:Record<string,number>={};
+      for(const m of members){const distinct=new Set<string>(m.member_memberships?.filter(mm=>mm.effective&&mm.class_id).map(mm=>mm.class_id));for(const key of distinct)next[key]=(next[key]??0)+1;}
+      if(!c.signal.aborted)setClassCounts(next);
+    }).catch(()=>{if(!c.signal.aborted)setClassCounts(null)});
+    return()=>c.abort();
+  },[role,segment,archived,data]);
+
+
+  async function addLevel(event:FormEvent){
+    event.preventDefault();if(role!=='ADMIN'||busy||!levelName.trim())return;
+    setBusy(true);setError('');setMessage('');
+    try{
+      const r=await fetch('/api/levels',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({name:levelName.trim()})});
+      const level=await r.json();if(!r.ok)throw new Error(level.error||'Jenjang gagal disimpan.');
+      setLevels(items=>items.some(item=>item.id===level.id)?items:[...items,level]);
+      setLevelName('');setShowLevel(false);setMessage('Jenjang tersimpan.');
+    }catch(e){setError(e instanceof Error?e.message:'Jenjang gagal disimpan.')}finally{setBusy(false)}
+  }
 
   async function action(id:string,kind:'archive'|'restore'|'delete'){
     if(role!=='ADMIN')return;
@@ -120,7 +150,7 @@ export default function DatabasePage(){
     const form=new FormData();form.set('file',file);
     const r=await fetch('/api/members/spreadsheet',{method:'POST',body:form});const j=await r.json();setBusy(false);
     if(!r.ok){setError((j.error||'Impor gagal.')+(j.errors?.length?' '+j.errors.slice(0,8).join(' '):''));setMessage('');return}
-    setMessage(`${j.inserted} anggota ditambah, ${j.updated||0} diperbarui.${j.errors.length?' '+j.errors.slice(0,4).join(' '):''}`);await loadMembers(true);
+    setMessage(`${j.inserted} anggota ditambah, ${j.updated||0} diperbarui.${j.errors.length?' '+j.errors.slice(0,4).join(' '):''}${j.warnings?.length?' '+j.warnings.slice(0,4).join(' '):''}`);await loadMembers(true);
   }
   async function moveMember(id:string,to:string){
     if(!canWrite)return;setError('');
@@ -137,8 +167,10 @@ export default function DatabasePage(){
     <div className="toolbar card databaseTools"><input className="input" placeholder="Cari nama anggota…" value={q} onChange={e=>setQ(e.target.value)} onKeyDown={e=>e.key==='Enter'&&void loadMembers()}/><select className="select" value={statusFilter} onChange={e=>setStatusFilter(e.target.value)}><option value="ACTIVE">Aktif</option><option value="INACTIVE">Tidak aktif</option></select><select className="select" value={sort} onChange={e=>setSort(e.target.value)}><option value="source">Urutan database</option><option value="name_asc">Nama A–Z</option><option value="name_desc">Nama Z–A</option><option value="newest">Terbaru</option><option value="oldest">Terlama</option></select><select className="select" value={classId} onChange={e=>setClassId(e.target.value)}><option value="">Semua kelas</option>{classOptions.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select><select className="select" aria-label="Filter jenjang anggota" value={levelId} onChange={e=>setLevelId(e.target.value)}><option value="">Semua jenjang</option>{levels.filter(l=>l.active!==false).map(l=><option key={l.id} value={l.id}>{l.name}</option>)}</select><button className="btn secondary" onClick={()=>void loadMembers()}>Cari</button></div>
     <div className="databaseActions section" aria-label="Aksi database"><button className={archived?'btn secondary':'btn ghost'} onClick={()=>setStatusFilter(v=>v==='INACTIVE'?'ACTIVE':'INACTIVE')}><Archive size={16}/>{archived?'Lihat aktif':'Arsip'}</button>{canWrite&&<a className="btn ghost" href="/api/members/spreadsheet?template=1"><Download size={16}/>Template Excel</a>}<a className="btn ghost" href={"/api/members/spreadsheet?status="+statusFilter}><Download size={16}/>Excel {archived?"Arsip":"Aktif"}</a><a className="btn ghost" href={"/api/members/spreadsheet?format=csv&status="+statusFilter}><Download size={16}/>CSV</a>{role==='ADMIN'&&<a className="btn ghost" href="/api/members/spreadsheet?status=ALL"><Download size={16}/>Excel Semua Data</a>}{canWrite&&<><input hidden ref={upload} type="file" accept=".xlsx,.xls" onChange={e=>{const f=e.target.files?.[0];if(f)void importExcel(f);e.target.value=''}}/><button className="btn ghost" onClick={()=>upload.current?.click()} disabled={busy}><FileUp size={16}/>Import Excel</button></>}{canClass&&!archived&&['CABERAWIT','MUDA_MUDI'].includes(segment)&&<button className="btn ghost" onClick={()=>setShowClass(v=>!v)}>{showClass?'Tutup kelas':'+ Kelas'}</button>}</div>
     
+    {role==='ADMIN'&&!archived&&<button type="button" className="btn secondary" onClick={()=>setShowLevel(v=>!v)}>{showLevel?'Tutup tambah jenjang':'+ Jenjang'}</button>}
+    {role==='ADMIN'&&!archived&&showLevel&&<form className="card section inlineForm compactCreateForm" onSubmit={addLevel}><label>Nama jenjang<input className="input" required maxLength={120} value={levelName} onChange={e=>setLevelName(e.target.value)}/></label><button className="btn" disabled={busy||!levelName.trim()}>Simpan jenjang</button></form>}
     {showClass&&<form className="card section inlineForm compactCreateForm" onSubmit={addClass}><label>Nama kelas<input className="input" required value={className} onChange={e=>setClassName(e.target.value)} placeholder="Contoh: Kelas A"/></label><button className="btn" disabled={busy}>Simpan kelas</button></form>}
-    {(segment==='CABERAWIT'||segment==='MUDA_MUDI')&&classOptions.length>0&&!archived&&<section className="classLanes section"><div className="cardHead"><div><h2>Kelas</h2></div></div><div className="classLaneList">{classOptions.map(c=><div className="classLane" key={c.id} onDragOver={e=>e.preventDefault()} onDrop={e=>{e.preventDefault();const id=e.dataTransfer.getData('text/member-id');if(id)void moveMember(id,c.id)}}><strong>{c.name}</strong><span>{data.filter(m=>m.member_memberships?.some(mm=>mm.effective&&mm.class_id===c.id)).length} anggota</span></div>)}</div></section>}
+    {(segment==='CABERAWIT'||segment==='MUDA_MUDI')&&classOptions.length>0&&!archived&&<section className="classLanes section"><div className="cardHead"><div><h2>Kelas</h2></div></div><div className="classLaneList">{classOptions.map(c=><div className="classLane" key={c.id} onDragOver={e=>e.preventDefault()} onDrop={e=>{e.preventDefault();const id=e.dataTransfer.getData('text/member-id');if(id)void moveMember(id,c.id)}}><strong>{c.name}</strong><span>{classCounts?classCounts[c.id]??0:'Belum bisa dihitung'} anggota</span></div>)}</div></section>}
     
     {message&&<div className="notice success section" role="status">{message}</div>}{error&&<div className="notice error section" role="alert">{error}</div>}
     {loading&&data.length>0&&<div className="dataRefreshHint">Memperbarui database…</div>}

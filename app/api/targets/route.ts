@@ -22,6 +22,7 @@ export async function GET(req:NextRequest){const projection=await publicProjecti
 export async function POST(req:NextRequest){
   const s=await db();
   const b=await req.json();
+  if(typeof b?.target_month!=='string'||!/^\d{4}-(0[1-9]|1[0-2])-01$/.test(b.target_month))return NextResponse.json({error:'Pilih bulan target.'},{status:400});
   const{data,error}=await s.rpc('save_learning_target',{p_target:{
     level_id:b.level_id,
     class_id:b.class_id||null,

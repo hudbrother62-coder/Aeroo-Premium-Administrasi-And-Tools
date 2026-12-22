@@ -119,7 +119,7 @@ export default function NotulensiPage(){
       const months=[...new Set([...journalMonths.map(x=>x.month),...a.map(x=>x.meeting_month)])].sort().reverse();
       setArchiveMonths(months);
       const params=new URLSearchParams(window.location.search);
-      if(!params.get('month'))setMonth(current=>months.includes(current)?current:(months[0]||current));
+      // Keep the current WIB month unless a valid URL month was requested. Archive dates do not override the user's choice.
     }).catch(()=>{});
     return()=>ctrl.abort();
   },[]);

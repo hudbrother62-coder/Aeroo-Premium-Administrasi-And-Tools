@@ -1,0 +1,4 @@
+const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs');
+const m=fs.readFileSync('supabase/migrations/20261222115500_viewer_rls_and_finalize.sql','utf8');
+test('viewer denied direct detail access at database level',()=>{assert.match(m,/AS RESTRICTIVE FOR SELECT TO anon, authenticated/);assert.match(m,/current_app_role\(\)='VIEWER'::public.app_role then false/);assert.match(m,/'attendance_events','attendance_records'/);assert.doesNotMatch(m,/\b(?:UPDATE|DELETE|INSERT)\s+(?:FROM\s+|INTO\s+)?storage\./i);});
+test('ordinary finalization calls scoped RPC instead of raw table UPDATE',()=>{const route=fs.readFileSync('app/api/attendance/[id]/route.ts','utf8');assert.match(route,/rpc\('simpul_finalize_attendance',\{p_event_id:id\}\)/);assert.doesNotMatch(route,/from\('attendance_events'\)\.update/);assert.match(m,/NOT COALESCE\(public.can_write_event\(p_event_id\),false\)/);assert.match(m,/state='ONGOING' RETURNING id/);});

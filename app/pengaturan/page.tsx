@@ -11,7 +11,11 @@ export default function SettingsPage(){
   const[group,setGroup]=useState({name:'Kelompok Pengorgan',address:'',contact:'',timezone:'Asia/Jakarta'});
   const[manual,setManual]=useState({title:'Panduan Penggunaan Simpul',content:''});
   const[logins,setLogins]=useState<Login[]>([]);
+  const[passStatus,setPassStatus]=useState('');
+  const[passBusy,setPassBusy]=useState(false);
   const[health,setHealth]=useState<Health|null>(null);
+  const[healthError,setHealthError]=useState('');
+  async function readHealth(){try{const r=await fetch('/api/system-health',{cache:'no-store'});const j=await r.json();if(!r.ok)throw new Error(j.error||'Pengecekan sistem gagal.');setHealth(j);setHealthError('');}catch(e){setHealth(null);setHealthError(e instanceof Error?e.message:'Pengecekan sistem gagal.')}}
   const[saved,setSaved]=useState('');
   const[error,setError]=useState('');
   const[isAdmin,setIsAdmin]=useState(false);
@@ -26,13 +30,21 @@ export default function SettingsPage(){
         if(!v.error)setGroq(v);
       }).catch(()=>{})}
     }).catch(()=>{});
-    Promise.all([fetch('/api/settings').then(r=>r.json()),fetch('/api/login-history').then(r=>r.json()),fetch('/api/system-health').then(r=>r.ok?r.json():null)]).then(([s,l,h])=>{
+    Promise.all([fetch('/api/settings').then(r=>r.json()),fetch('/api/login-history').then(r=>r.json()),readHealth()]).then(([s,l])=>{
       if(s.group_info)setGroup({...group,...s.group_info});
       if(s.usage_manual)setManual({...manual,...s.usage_manual});
       setLogins(Array.isArray(l)?l:[]);
-      if(h?.checks)setHealth(h);
+
     });
   },[]);
+
+  async function changePassword(e:FormEvent<HTMLFormElement>){
+    e.preventDefault();if(passBusy)return;const form=e.currentTarget;const data=new FormData(form);
+    if(data.get('new_password')!==data.get('confirm_password')){setPassStatus('Konfirmasi password tidak sama.');return;}
+    setPassBusy(true);setPassStatus('');
+    try{const r=await fetch('/api/auth/password',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({current_password:data.get('current_password'),new_password:data.get('new_password')})});const j=await r.json();if(!r.ok)throw new Error(j.error||'Gagal mengganti password.');form.reset();window.location.assign('/login');}
+    catch(e){setPassStatus(e instanceof Error?e.message:'Gagal mengganti password.');}finally{setPassBusy(false);}
+  }
 
   async function saveGroq(e:FormEvent){
     e.preventDefault();setGroqBusy(true);setGroqNotice('');
@@ -58,7 +70,7 @@ export default function SettingsPage(){
         <Link href="/audit" className="adminControlItem"><FileSearch size={18}/><span><strong>Audit Aktivitas</strong><small>Riwayat perubahan administrasi</small></span></Link>
         <Link href="/impor" className="adminControlItem"><Upload size={18}/><span><strong>Import Center</strong><small>Kelola impor data terstruktur</small></span></Link>
         <Link href="/arsip" className="adminControlItem"><Archive size={18}/><span><strong>Arsip</strong><small>Pulihkan atau tinjau data nonaktif</small></span></Link>
-        <button type="button" className="adminControlItem" onClick={async()=>{const r=await fetch('/api/system-health',{cache:'no-store'});if(r.ok)setHealth(await r.json())}}><Activity size={18}/><span><strong>Periksa Sistem</strong><small>Refresh status layanan sekarang</small></span></button>
+        <button type="button" className="adminControlItem" onClick={()=>void readHealth()}><Activity size={18}/><span><strong>Periksa Sistem</strong><small>Refresh status layanan sekarang</small></span></button>
       </div>
     </section>
     {isAdmin&&<form className="card section" onSubmit={saveGroq} autoComplete="off">
@@ -75,6 +87,14 @@ export default function SettingsPage(){
       <p className="journalFieldHint">Status: {groq.configured?'API key sudah tersimpan':'Belum dikonfigurasi'} · API key tidak ditampilkan kembali setelah disimpan.</p>
       {groqNotice&&<div className="notice" role="status">{groqNotice}</div>}
     </form>}
+    <form className="card section" onSubmit={changePassword}>
+      <h2>Ganti password akun ini</h2>
+      <p>Sesi akun ini ditutup setelah perubahan berhasil. Masuk lagi dengan password baru.</p>
+      <label>Password saat ini <input className="input" name="current_password" type="password" autoComplete="current-password" required/></label>
+      <label>Password baru <input className="input" name="new_password" type="password" autoComplete="new-password" minLength={12} required/></label>
+      <label>Ulangi password baru <input className="input" name="confirm_password" type="password" autoComplete="new-password" minLength={12} required/></label>
+      <button className="btn" disabled={passBusy}>Ganti password</button>{passStatus&&<p role="status">{passStatus}</p>}
+    </form>
     <form className="card section" onSubmit={save}>
       <h2>Identitas Kelompok</h2>
       <div className="formGrid">
@@ -87,10 +107,10 @@ export default function SettingsPage(){
       <div className="formActions"><button className="btn">Simpan Pengaturan</button></div>
     </form>
     <section className="section">
-      <div className="cardHead"><h2>System Health</h2><button className="smallAction" onClick={async()=>{const r=await fetch('/api/system-health',{cache:'no-store'});if(r.ok)setHealth(await r.json())}}>Periksa</button></div>
+      <div className="cardHead"><h2>System Health</h2><button className="smallAction" onClick={()=>void readHealth()}>Periksa</button></div>
       <div className="healthGrid">
         {health?.checks.map(x=><div className="healthCard" key={x.key}><div className="row between"><strong>{x.label}</strong><span className={x.status==='OK'?'badge successBadge':'badge warningBadge'}>{x.status}</span></div><p>{x.detail}</p></div>)}
-        {!health&&<div className="emptyState">Status sistem belum tersedia.</div>}
+        {!health&&<div className="emptyState">{healthError||'Status sistem belum tersedia.'}</div>}
       </div>
     </section>
     <section className="section">

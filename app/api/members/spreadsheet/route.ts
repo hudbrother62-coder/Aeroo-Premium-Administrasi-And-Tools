@@ -1,3 +1,4 @@
+import {normalizeNewName,normalizeChangedPhone} from '@/lib/member-input.mjs';
 import {styledTableWorkbook} from '@/lib/styled-table-workbook';
 import {NextRequest,NextResponse} from 'next/server';
 import * as XLSX from 'xlsx';
@@ -170,7 +171,7 @@ export async function POST(req:NextRequest){
       s.from('categories').select('id,name,slug'),
       s.from('levels').select('id,name'),
       s.from('classes').select('id,name,level_id,audience'),
-      s.from('members').select('id,name,birth_date,phone,address,gender,member_memberships(category_id,active,valid_from,valid_to,ended_on)')
+      s.from('members').select('id,name,birth_date,phone,guardian_phone,address,gender,member_memberships(category_id,active,valid_from,valid_to,ended_on)')
     ]);
     if(catRes.error||levelRes.error||classRes.error||existingRes.error)throw Error('Referensi impor tidak dapat dimuat');
 
@@ -179,13 +180,19 @@ export async function POST(req:NextRequest){
     const classes=classRes.data||[];
     const payload:any[]=[];
     const errors:string[]=[];
+    const warnings:string[]=[];
+    const importedPhones=new Set<string>();
     const seen=new Set<string>();
 
     for(let i=0;i<rows.length;i++){
       try{
         const row=rows[i];
-        const name=norm(row.Nama);
-        if(!name)throw Error('Nama kosong');
+        const id=norm(row['ID Anggota'])||null;
+        const old=id?(existingRes.data||[]).find(m=>m.id===id):null;
+        if(id&&!old)throw Error('ID Anggota tidak ditemukan atau di luar akses');
+        const rawName=String(row.Nama??'');
+        const name=old&&rawName===old.name?old.name:normalizeNewName(rawName);
+        if(!name)throw Error('Nama harus 2–160 karakter');
 
         const birth_date=excelDate(row['Tanggal Lahir']);
         const categoryNames=norm(row['Program (pisahkan koma)']||row['Kategori (pisahkan koma)'])
@@ -238,17 +245,35 @@ export async function POST(req:NextRequest){
           });
         }
 
-        const id=norm(row['ID Anggota'])||null;
+        for(const m of memberships){
+          const cat=cats.find(c=>c.id===m.category_id);
+          const klass=m.class_id?classes.find(c=>c.id===m.class_id):null;
+          const expected=cat?.slug==='caberawit'?'CABERAWIT':cat?.slug==='muda-mudi'?'MUDA_MUDI':null;
+          if(m.class_id&&(!klass||klass.audience!==expected))throw Error('Kelas tidak sesuai program');
+          if(m.level_id&&(!expected||!levels.some(l=>l.id===m.level_id)))throw Error('Jenjang tidak sesuai program');
+          if(klass?.level_id&&klass.level_id!==(m.level_id||null))throw Error('Jenjang tidak sesuai kelas');
+          if(cat?.slug==='caberawit'&&!klass)throw Error('Kelas Caberawit wajib dipilih');
+        }
+        const rawPhone=String(row['Nomor HP']??''),rawGuardianPhone=String(row['Nomor HP Wali']??'');
+        const phone=old&&rawPhone===String(old.phone??'')?rawPhone:normalizeChangedPhone(rawPhone);
+        const guardianPhone=old&&rawGuardianPhone===String(old.guardian_phone??'')?rawGuardianPhone:normalizeChangedPhone(rawGuardianPhone);
+        if(phone===null||guardianPhone===null)throw Error('Nomor HP harus 8–15 digit tanpa huruf');
+        const normalizedPhone=normalizeChangedPhone(phone);
+        if(normalizedPhone&&(!old||normalizedPhone!==normalizeChangedPhone(old.phone))&&
+          (importedPhones.has(normalizedPhone)||(existingRes.data||[]).some(p=>p.id!==id&&normalizeChangedPhone(p.phone)===normalizedPhone))){
+          warnings.push('Baris '+(i+2)+': Nomor HP dipakai juga di baris/anggota lain dalam lingkup ini. Periksa bila bukan nomor keluarga.');
+        }
+        if(normalizedPhone)importedPhones.add(normalizedPhone);
         const person={
           name,
           gender:norm(row['Jenis Kelamin']),
           birth_place:norm(row['Tempat Lahir']),
           birth_date,
-          phone:norm(row['Nomor HP']),
+          phone,
           address:norm(row.Alamat),
           notes:norm(row.Catatan),
           guardian_name:norm(row['Nama Wali']),
-          guardian_phone:norm(row['Nomor HP Wali'])
+          guardian_phone:guardianPhone
         };
 
         const categoryIds=memberships.map((m:any)=>m.category_id).sort();
@@ -300,6 +325,7 @@ export async function POST(req:NextRequest){
         valid:errors.length===0,
         total:rows.length,
         valid_rows:payload.length,
+        warnings,
         inserted:payload.filter(p=>!p.id).length,
         updated:payload.filter(p=>p.id).length,
         errors,
@@ -357,7 +383,7 @@ export async function POST(req:NextRequest){
       }).eq('id',job.id);
     }
 
-    return NextResponse.json({inserted,updated,processed:data,errors:[]});
+    return NextResponse.json({inserted,updated,processed:data,errors:[],warnings});
   }catch(e){
     return NextResponse.json({error:e instanceof Error?e.message:'Workbook tidak dapat dibaca.'},{status:400});
   }

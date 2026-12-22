@@ -37,7 +37,7 @@ const nav=[
 
 const sections=[['BERANDA',['/']],['OPERASIONAL',['/agenda','/presensi','/jurnal','/notulensi']],['PEMBINAAN',['/target']],['DATA',['/database','/struktur','/sarpras']],['PRIBADI',['/catatan']],['ANALISIS',['/rekap','/kelengkapan','/laporan']],['SISTEM',['/arsip','/impor','/tim-akses','/audit','/pengaturan']]] as const;
 const navPermission:Record<string,string>={'/database':'person.read','/agenda':'agenda.read','/presensi':'attendance.read','/jurnal':'journal.read','/notulensi':'journal.read','/target':'target.read','/struktur':'position.read','/rekap':'report.read','/laporan':'report.read','/arsip':'archive.manage','/impor':'import.manage','/tim-akses':'user.manage','/pengaturan':'settings.manage'};
-const viewerRoutes=new Set(['/','/agenda','/database','/presensi','/jurnal','/target','/rekap']);
+const viewerRoutes=new Set(['/']);
 const roleLabel:Record<Role,string>={ADMIN:'Admin',DEWAN_GURU:'Dewan Guru',KELOMPOK:'Operator',VIEWER:'Viewer'};
 
 function Brand({compact=false}:{compact?:boolean}){
@@ -56,6 +56,7 @@ export default function AppShell({children}:{children:React.ReactNode}){
   const[quickOpen,setQuickOpen]=useState(false);
   const[user,setUser]=useState<AppUser|null>(null);
   const[checking,setChecking]=useState(!isLogin);
+  const[sessionFailed,setSessionFailed]=useState(false),[loggingOut,setLoggingOut]=useState(false),[logoutError,setLogoutError]=useState('');
 
   useEffect(()=>{
     const saved=localStorage.getItem('aeroo-theme');
@@ -80,13 +81,13 @@ export default function AppShell({children}:{children:React.ReactNode}){
 
   useEffect(()=>{
     if(isLogin){setChecking(false);return}
-    setChecking(true);
-    fetch('/api/auth/me').then(async r=>{
-      if(!r.ok){setUser(null);document.documentElement.dataset.role='PUBLIC';return null}
+    setChecking(true);setSessionFailed(false);
+    fetch('/api/auth/me',{cache:'no-store'}).then(async r=>{
+      if(!r.ok)throw new Error('Sesi belum dapat diverifikasi');
       return r.json();
     }).then(v=>{
       if(v){setUser(v.public?null:v);document.documentElement.dataset.role=v.role}
-    }).catch(()=>{setUser(null);document.documentElement.dataset.role='PUBLIC'}).finally(()=>setChecking(false));
+    }).catch(()=>{setSessionFailed(true)}).finally(()=>setChecking(false));
   },[isLogin]);
 
   useEffect(()=>{setDrawer(false);setMoreOpen(false);setQuickOpen(false)},[path]);
@@ -109,7 +110,7 @@ export default function AppShell({children}:{children:React.ReactNode}){
     if(canWriteFormal){
       if(user?.permissions?.['person.write']!==false)items.push({href:'/database/tambah',label:'Data',icon:UserPlus});
       if(user?.role==='ADMIN'||user?.role==='DEWAN_GURU'){
-        items.push({href:'/database?create=level',label:'Jenjang',icon:Target});
+        if(user.role==='ADMIN')items.push({href:'/database?create=level',label:'Jenjang',icon:Target});
         items.push({href:'/database?create=class',label:'Kelas',icon:Database});
       }
       if(user?.permissions?.['agenda.write']!==false)items.push({href:'/agenda?create=1',label:'Agenda',icon:CalendarDays});
@@ -123,9 +124,14 @@ export default function AppShell({children}:{children:React.ReactNode}){
   },[canWriteFormal,user]);
 
   async function logout(){
-    sessionStorage.removeItem('simpul-navigation-history');
-    await fetch('/api/auth/logout',{method:'POST'});
-    window.location.href='/login';
+    if(loggingOut)return;
+    setLoggingOut(true);setLogoutError('');
+    try{
+      const r=await fetch('/api/auth/logout',{method:'POST',cache:'no-store'});
+      if(!r.ok)throw Error('Sesi belum berhasil ditutup. Coba lagi.');
+      sessionStorage.removeItem('simpul-navigation-history');
+      window.location.replace('/login');
+    }catch{setLoggingOut(false);setLogoutError('Sesi belum berhasil ditutup. Coba lagi.');}
   }
 
   if(isLogin)return <>{children}</>;
@@ -138,7 +144,7 @@ export default function AppShell({children}:{children:React.ReactNode}){
   const account=<div className="sideActions">{user?.role==='ADMIN'&&<Link className="sideButton mobileAccountAccess" href="/tim-akses"><Users size={18}/><span>Akses login & pengguna</span></Link>}{user&&quickItems.length>0&&<div className="desktopQuickAdd"><button className="sideButton quickAddButton" onClick={()=>setQuickOpen(v=>!v)} aria-expanded={quickOpen}><Plus size={18}/><span>Tambah Data</span></button>{quickOpen&&<div className="quickAddPanel">{quickItems.map(item=>{const Icon=item.icon;return <Link key={item.href} href={item.href} className="quickAddItem"><Icon size={17}/><span>{item.label}</span></Link>})}</div>}</div>}{!user&&<div className="viewerAccess"><div className="viewerAccessInfo"><Eye size={16}/><span><strong>Mode Viewer</strong><small>Akses baca saja</small></span></div><Link className="sideButton viewerLoginButton" href="/login"><LogIn size={18}/>Masuk Admin</Link></div>}
     {user&&<div className="userBox">
       <div className="userIdentity"><strong>{user?.display_name||user?.username||'Simpul'}</strong><small>{user?roleLabel[user.role]:'Memuat…'}</small></div>
-      <button className="iconOnly accountLogoutButton" onClick={()=>void logout()} aria-label="Keluar dari akun"><LogOut size={18}/><span className="mobileAccountLogoutText">Keluar</span></button>
+      <button className="iconOnly accountLogoutButton" disabled={loggingOut} onClick={()=>void logout()} aria-label="Keluar dari akun"><LogOut size={18}/><span className="mobileAccountLogoutText">Keluar</span></button>
     </div>}
   </div>;
 
@@ -166,7 +172,7 @@ export default function AppShell({children}:{children:React.ReactNode}){
         </div>
       </header>
       <NavigationReturn/>
-      <div className="pageContent" key={path}>{children}</div>
+      <div className="pageContent" key={path}>{logoutError&&<p role="alert">{logoutError}</p>}{checking?<p role="status">Memeriksa sesi…</p>:sessionFailed?<div role="alert">Sesi belum dapat diverifikasi. <button type="button" onClick={()=>window.location.reload()}>Coba lagi</button></div>:children}</div>
       {(moreOpen||quickOpen)&&<button type="button" className="mobilePanelDismiss" aria-label="Tutup menu terbuka" onClick={()=>{setMoreOpen(false);setQuickOpen(false)}}/>}
       {user&&quickItems.length>0&&!path.startsWith('/presensi')&&<><button className="mobileQuickFab" onClick={()=>{setQuickOpen(v=>!v);setMoreOpen(false);setDrawer(false)}} aria-label={quickOpen?'Tutup tambah data':'Tambah data'} aria-expanded={quickOpen}>{quickOpen?<X size={22}/>:<Plus size={22}/>}</button>{quickOpen&&<div className="mobileQuickPanel"><div className="quickAddGrid">{quickItems.map(item=>{const Icon=item.icon;return <Link key={item.href} href={item.href} className="quickAddItem"><Icon size={18}/><span>{item.label}</span></Link>})}</div></div>}</>}
       <nav className="mobileBottomNav" aria-label="Navigasi utama">

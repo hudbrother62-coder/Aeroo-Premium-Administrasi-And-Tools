@@ -134,7 +134,7 @@ export function buildDashboardAnalytics(input:{
   }else{
     for(const key of months){
       const group=scopedEvents.filter(e=>e.event_date?.startsWith(key));
-      const s=stat(group.flatMap(e=>matchingRecords(e,selectedLevel)));
+      const s=stat(group.flatMap(e=>matchingRecords(e,selectedLevel,lookup)));
       buckets.push({label:new Intl.DateTimeFormat('id-ID',{month:'short',timeZone:'UTC'}).format(new Date(key+'-01T00:00:00Z')),meetings:group.length,present:s.present,total:s.total,percentage:s.percentage});
     }
   }
