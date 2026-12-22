@@ -4,6 +4,7 @@ import './mobile-compact.css';
 import './design-polish.css';
 import './database-responsive.css';
 import './simpul-refinement.css';
+import './theme-contrast.css';
 import type {Metadata} from 'next';
 import AppShell from '@/components/AppShell';
 
