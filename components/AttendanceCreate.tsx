@@ -25,6 +25,9 @@ export default function Page({embedded=false}:{embedded?:boolean}){
   const[status,setStatus]=useState<Record<string,Status>>({});
   const[saving,setSaving]=useState(false);
   const[rosterSyncing,setRosterSyncing]=useState(false);
+  const[eventState,setEventState]=useState('');
+  const[finalizing,setFinalizing]=useState(false);
+  const[exceptionReason,setExceptionReason]=useState('');
   const[eventId,setEventId]=useState('');const[recovery,setRecovery]=useState<Array<{key:string;pending:any}>>([]);const[notes,setNotes]=useState<Record<string,string>>({});const[sync,setSync]=useState<Record<string,string>>({});const[conflicts,setConflicts]=useState<Record<string,AttendanceRow>>({});const[search,setSearch]=useState('');const[audit,setAudit]=useState<Record<string,any[]>>({});const queue=useRef<AttendanceSaveQueue|null>(null);
   const[error,setError]=useState('');
   const[preset,setPreset]=useState<Preset>('CUSTOM');
@@ -68,6 +71,19 @@ export default function Page({embedded=false}:{embedded?:boolean}){
     return()=>{active=false};
   },[ready,form.event_date,eventId]);
 
+  async function finalize(withException:boolean){
+    if(!eventId||finalizing)return;
+    if(Object.values(sync).some(s=>!['saved','idle'].includes(s))||Object.keys(conflicts).length||recovery.length){setError('Selesaikan penyimpanan sebelum menutup kegiatan.');return;}
+    if(withException&&(role!=='ADMIN'||exceptionReason.trim().length<5))return;
+    if(!window.confirm(withException?'Selesaikan kegiatan dengan pengecualian tercatat? Status kosong tidak diubah.':'Tandai kegiatan ini selesai?'))return;
+    setFinalizing(true);setError('');
+    try{
+      const r=await fetch('/api/attendance/'+eventId,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action:withException?'finalize_with_exception':'finalize',reason:withException?exceptionReason:undefined})});
+      const j=await r.json();if(!r.ok)throw new Error(j.error||'Kegiatan belum selesai.');
+      setEventState('COMPLETED');setExceptionReason('');
+    }catch(e){setError(e instanceof Error?e.message:'Kegiatan belum selesai.');}
+    finally{setFinalizing(false);}
+  }
   async function syncRoster(){
     if(!eventId||rosterSyncing)return;
     if(Object.values(sync).some(state=>!['saved','idle'].includes(state))||Object.keys(conflicts).length||recovery.length){setError('Selesaikan penyimpanan dan konflik sebelum sinkronisasi.');return;}
@@ -82,7 +98,7 @@ export default function Page({embedded=false}:{embedded?:boolean}){
   async function openEvent(id:string):Promise<void>{
     const response=await fetch('/api/attendance/'+id,{cache:'no-store'});const event=await response.json();if(!response.ok)throw new Error(event.error||'Daftar belum dapat dimuat.');
     if(event.redirect_event_id&&event.redirect_event_id!==id){await openEvent(event.redirect_event_id);window.history.replaceState(null,'','/presensi/buat?event_id='+event.redirect_event_id);return;}
-    setEventId(id);setUseAgenda(!!event.agenda_id);const inferred:Preset=event.audience==='KELOMPOK'&&event.title==='Pengajian Kelompok'?'KELOMPOK':event.audience==='CABERAWIT'&&String(event.title||'').startsWith('Pengajian Caberawit')?'CABERAWIT':'CUSTOM';setPreset(inferred);setForm({title:event.title,event_date:event.event_date,event_time:event.event_time||'',audience:event.audience,activity_type_id:event.activity_type_id||'',level_id:event.level_id||'',class_id:event.class_id||'',agenda_id:event.agenda_id||'',teacher_name:event.teacher_name||'',notes:event.notes||''});
+    setEventId(id);setEventState(event.state??'');setUseAgenda(!!event.agenda_id);const inferred:Preset=event.audience==='KELOMPOK'&&event.title==='Pengajian Kelompok'?'KELOMPOK':event.audience==='CABERAWIT'&&String(event.title||'').startsWith('Pengajian Caberawit')?'CABERAWIT':'CUSTOM';setPreset(inferred);setForm({title:event.title,event_date:event.event_date,event_time:event.event_time||'',audience:event.audience,activity_type_id:event.activity_type_id||'',level_id:event.level_id||'',class_id:event.class_id||'',agenda_id:event.agenda_id||'',teacher_name:event.teacher_name||'',notes:event.notes||''});
     const rows=event.attendance_records||[];
      setError(rows.length?'':'Daftar peserta kelas ini belum tersedia untuk tanggal tersebut. Periksa data kelas atau coba muat ulang; presensi lama tidak dihapus.');
      setSearch('');
@@ -186,6 +202,15 @@ export default function Page({embedded=false}:{embedded?:boolean}){
             {conflicts[p.id]&&<div className="notice error">Data tersimpan: {conflicts[p.id].status??'Belum dicatat'} · {conflicts[p.id].notes||'-'}<button type="button" onClick={()=>resolve(p.id,false)}>Gunakan data tersimpan</button><button type="button" onClick={()=>resolve(p.id,true)}>Simpan perubahan saya</button></div>}
             {!!audit[p.id]?.length&&<details><summary>Riwayat perubahan</summary>{audit[p.id].map((a:any)=><div key={a.id}>{a.changed_at} · {a.actor_name||'Petugas'} · {a.old_status??'Kosong'} → {a.new_status??'Kosong'} · {a.new_notes||'-'}</div>)}</details>}
           </div>)}
+          {eventState==='ONGOING'&&people.length>0&&<section className="card section">
+            <h3>Finalisasi presensi</h3><p>{people.filter(p=>status[p.id]==null).length} peserta belum dicatat.</p>
+            <button type="button" className="btn" disabled={finalizing||rosterSyncing} onClick={()=>void finalize(false)}>Selesaikan presensi</button>
+            {role==='ADMIN'&&people.some(p=>status[p.id]==null)&&<div className="section">
+              <label>Alasan pengecualian<textarea className="textarea" maxLength={1000} value={exceptionReason} onChange={e=>setExceptionReason(e.target.value)}/></label>
+              <button type="button" className="btn ghost" disabled={finalizing||rosterSyncing||exceptionReason.trim().length<5} onClick={()=>void finalize(true)}>Selesaikan dengan pengecualian</button>
+            </div>}
+          </section>}
+          {eventState==='COMPLETED'&&<p role="status">Presensi sudah selesai.</p>}
           {!people.length&&<div className="emptyState"><strong>Daftar peserta belum tersedia.</strong><p>Pastikan tanggal dan kelas sudah benar. Data presensi yang lama tetap aman.</p><button className="btn ghost" type="button" onClick={()=>void openEvent(eventId).catch(e=>setError(e.message))}>Muat ulang peserta</button></div>}
         </div>
       </section>}

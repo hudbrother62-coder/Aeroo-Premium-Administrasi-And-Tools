@@ -61,7 +61,7 @@ export async function POST(req:NextRequest,{params}:{params:Promise<{id:string}>
  try{
   const {id}=await params;
   const body=await req.json();
-  if(body?.action!=='sync_roster')return NextResponse.json({error:'Aksi tidak dikenal.'},{status:400});
+  if(!['sync_roster','finalize','finalize_with_exception'].includes(body?.action))return NextResponse.json({error:'Aksi tidak dikenal.'},{status:400});
   const s=await db();
   const {error:roleError,data:role}=await s.rpc('current_app_role');
   if(roleError)return NextResponse.json({error:'Akses belum bisa diperiksa.'},{status:503});
@@ -72,6 +72,20 @@ export async function POST(req:NextRequest,{params}:{params:Promise<{id:string}>
   if(permission.data!==true||scope.data!==true)return NextResponse.json({error:'Tidak memiliki izin pada kegiatan ini.'},{status:403});
   const {data:event,error}=await s.from('attendance_events').select('id,audience,agenda_id,class_id,event_date,state').eq('id',id).single();
   if(error||!event)return NextResponse.json({error:'Kegiatan tidak ditemukan.'},{status:404});
+  if(body.action==='finalize'||body.action==='finalize_with_exception'){
+    if(event.state!=='ONGOING')return NextResponse.json({error:'Kegiatan tidak sedang berjalan.'},{status:409});
+    if(body.action==='finalize_with_exception'){
+      if(role!=='ADMIN')return NextResponse.json({error:'Pengecualian hanya boleh dicatat Admin.'},{status:403});
+      const reason=typeof body.reason==='string'?body.reason.trim():'';
+      if(reason.length<5||reason.length>1000)return NextResponse.json({error:'Tuliskan alasan 5–1000 karakter.'},{status:400});
+      const x=await s.rpc('simpul_finalize_with_exception',{p_event_id:id,p_reason:reason});
+      if(x.error)return NextResponse.json({error:'Pengecualian tidak tersimpan; muat ulang dan periksa ulang status.'},{status:409});
+    }else{
+      const x=await s.from('attendance_events').update({state:'COMPLETED'}).eq('id',id).eq('state','ONGOING').select('id').maybeSingle();
+      if(x.error||!x.data)return NextResponse.json({error:x.error?.code==='23514'?'Masih ada presensi berstatus Belum dicatat.':'Kegiatan belum berhasil diselesaikan.'},{status:409});
+    }
+    return NextResponse.json({ok:true},{headers:{'Cache-Control':'private, no-store'}});
+  }
   if(event.audience!=='CABERAWIT'||!event.class_id||event.agenda_id||event.state!=='ONGOING')return NextResponse.json({error:'Sinkronisasi hanya untuk daftar Caberawit rutin yang sedang berjalan.'},{status:409});
   const today=new Date(Date.now()+7*60*60*1000).toISOString().slice(0,10);
   // Both existing RPCs insert missing rows only (ON CONFLICT DO NOTHING); the row INSERT audit trigger records every addition.
