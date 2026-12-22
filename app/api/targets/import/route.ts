@@ -1,9 +1,7 @@
-import {readWorkbook,excelDate} from '@/lib/spreadsheet';
 import {validDate} from '@/lib/domain';
 import {publicProjection} from '@/lib/public-read';
 import {NextRequest,NextResponse} from 'next/server';
 import {db} from '@/lib/supabase-server';
-import * as XLSX from 'xlsx';
 import {analyzeJson} from '@/lib/gemini';
 
 export const runtime='nodejs';
@@ -27,6 +25,7 @@ function inferLevel(text:string){
 
 export async function GET(req:NextRequest){
   if(req.nextUrl.searchParams.get('template')==='1'){
+    const XLSX=await import('xlsx');
     const book=XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(book,XLSX.utils.aoa_to_sheet([['Bulan','Jenjang','Kelas','Kode','Target / Materi','Deskripsi','Nilai target','Satuan'],['2026-10','SD 1','', 'T-01','Contoh materi','','100','%'],['2026-11','Remaja','','T-02','Contoh materi','','100','%']]),'Target');
     return new Response(XLSX.write(book,{type:'buffer',bookType:'xlsx'}),{headers:{'Content-Type':'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet','Content-Disposition':'attachment; filename="template-target-enam-bulan.xlsx"'}});
@@ -51,6 +50,7 @@ export async function POST(req:NextRequest){
 
     const authDb=await db();client=authDb;const {data:role}=await authDb.rpc('current_app_role');if(!['ADMIN','DEWAN_GURU'].includes(role||''))return NextResponse.json({error:'Akses input ditolak.'},{status:403});const {data:me}=await authDb.rpc('get_current_app_user');
     if(period_start&&!validDate(period_start)||period_end&&!validDate(period_end)||period_start&&period_end&&period_end<period_start)throw Error('Periode tidak valid.');
+    const [{readWorkbook,excelDate},XLSX]=await Promise.all([import('@/lib/spreadsheet'),import('xlsx')]);
     const wb=await readWorkbook(file);
     const sheet=wb.Sheets[wb.SheetNames[0]];
     const rawRows=XLSX.utils.sheet_to_json(sheet,{header:1,defval:''}) as unknown[][];const rows=rawRows.map(r=>r.map(norm));if(rows.length>3020)throw Error('Maksimal 3000 baris target.');

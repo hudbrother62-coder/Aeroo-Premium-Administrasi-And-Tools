@@ -5,7 +5,7 @@ import Image from 'next/image';
 import GlobalTools from '@/components/GlobalTools';
 import NavigationReturn from '@/components/NavigationReturn';
 import {usePathname} from 'next/navigation';
-import {useEffect,useMemo,useState} from 'react';
+import {createContext,useContext,useEffect,useMemo,useState} from 'react';
 import {
   LayoutDashboard,Database,ClipboardCheck,BookOpen,Target,
   CalendarDays,Warehouse,ChartNoAxesCombined,FileText,Settings,Moon,Sun,Menu,X,LogOut,LogIn,MoreHorizontal,NotebookPen,Network,Archive,Upload,PanelLeftClose,PanelLeftOpen,Plus,UserPlus,Users,FileSearch,Eye
@@ -13,6 +13,10 @@ import {
 
 type Role='ADMIN'|'DEWAN_GURU'|'KELOMPOK'|'VIEWER';
 type AppUser={id:string;username:string;display_name:string|null;role:Role;active:boolean;read_scopes?:string[];write_scopes?:string[];permissions?:Record<string,boolean>};
+
+// Session snapshot is for presentation only; every API still checks its own role.
+const SessionContext=createContext<AppUser|null|undefined>(undefined);
+export const useSimpulSession=()=>useContext(SessionContext);
 
 const nav=[
   {href:'/',label:'Beranda',icon:LayoutDashboard,roles:['ADMIN','DEWAN_GURU','KELOMPOK','VIEWER'] as Role[],publicRead:true},
@@ -41,7 +45,7 @@ const viewerRoutes=new Set(['/']);
 const roleLabel:Record<Role,string>={ADMIN:'Admin',DEWAN_GURU:'Dewan Guru',KELOMPOK:'Operator',VIEWER:'Viewer'};
 
 function Brand({compact=false}:{compact?:boolean}){
-  return <Link href="/" className={compact?'brandLogo compact':'brandLogo'} aria-label="Simpul Administrasi">
+  return <Link prefetch={false} href="/" className={compact?'brandLogo compact':'brandLogo'} aria-label="Simpul Administrasi">
     <Image src="/simpul-logo.webp" alt="Simpul" width={72} height={72} priority/>
     <span className="brandWordmark"><strong>Simpul</strong><small>KELOMPOK PENGORGAN</small></span>
   </Link>;
@@ -137,11 +141,11 @@ export default function AppShell({children}:{children:React.ReactNode}){
   if(isLogin)return <>{children}</>;
 
   const renderNav=(items=visible,klass='navList')=>{
-    const link=(item:typeof nav[number])=>{const active=item.href==='/'?path==='/':path.startsWith(item.href);const Icon=item.icon;const primary=<Link key={item.href} href={item.href==='/presensi'&&(!user||user.role==='VIEWER')?'/presensi/riwayat':item.href} aria-current={active?'page':undefined} title={item.label} className={active?'navItem active':'navItem'}><span className="navIcon"><Icon size={18}/></span><span>{item.label}</span></Link>;return item.href==='/agenda'&&klass==='navList'?<div className="agendaSidebarGroup" key={item.href}>{primary}<div className="agendaSidebarLinks"><Link href="/agenda/kalender" className={path==='/agenda/kalender'?'active':''}>Kalender</Link><Link href="/agenda" className={path==='/agenda'?'active':''}>{!user||user.role==='VIEWER'?'Daftar Kegiatan':'Daftar & Kelola'}</Link></div></div>:item.href==='/presensi'&&klass.includes('navList')?<div className="agendaSidebarGroup" key={item.href}>{primary}<div className="agendaSidebarLinks">{user?.role!=='VIEWER'&&!!user&&<Link href="/presensi" className={path==='/presensi'||path==='/presensi/buat'?'active':''}>Isi Presensi</Link>}<Link href="/presensi/riwayat" className={path==='/presensi/riwayat'?'active':''}>Riwayat</Link><Link href="/presensi/rekap" className={path==='/presensi/rekap'?'active':''}>Rekap</Link><Link href="/presensi/individu" className={path==='/presensi/individu'?'active':''}>Rekap Individu</Link></div></div>:item.href==='/catatan'&&klass==='navList'?<div className="agendaSidebarGroup" key={item.href}>{primary}<div className="agendaSidebarLinks"><Link href="/catatan?scope=PERSONAL">Pribadi</Link><Link href="/catatan?scope=ROLE">Per Role</Link><Link href="/catatan?scope=MAIN">Utama</Link></div></div>:primary};
+    const link=(item:typeof nav[number])=>{const active=item.href==='/'?path==='/':path.startsWith(item.href);const Icon=item.icon;const primary=<Link prefetch={false} key={item.href} href={item.href==='/presensi'&&(!user||user.role==='VIEWER')?'/presensi/riwayat':item.href} aria-current={active?'page':undefined} title={item.label} className={active?'navItem active':'navItem'}><span className="navIcon"><Icon size={18}/></span><span>{item.label}</span></Link>;return item.href==='/agenda'&&klass==='navList'?<div className="agendaSidebarGroup" key={item.href}>{primary}<div className="agendaSidebarLinks"><Link prefetch={false} href="/agenda/kalender" className={path==='/agenda/kalender'?'active':''}>Kalender</Link><Link prefetch={false} href="/agenda" className={path==='/agenda'?'active':''}>{!user||user.role==='VIEWER'?'Daftar Kegiatan':'Daftar & Kelola'}</Link></div></div>:item.href==='/presensi'&&klass.includes('navList')?<div className="agendaSidebarGroup" key={item.href}>{primary}<div className="agendaSidebarLinks">{user?.role!=='VIEWER'&&!!user&&<Link prefetch={false} href="/presensi" className={path==='/presensi'||path==='/presensi/buat'?'active':''}>Isi Presensi</Link>}<Link prefetch={false} href="/presensi/riwayat" className={path==='/presensi/riwayat'?'active':''}>Riwayat</Link><Link prefetch={false} href="/presensi/rekap" className={path==='/presensi/rekap'?'active':''}>Rekap</Link><Link prefetch={false} href="/presensi/individu" className={path==='/presensi/individu'?'active':''}>Rekap Individu</Link></div></div>:item.href==='/catatan'&&klass==='navList'?<div className="agendaSidebarGroup" key={item.href}>{primary}<div className="agendaSidebarLinks"><Link prefetch={false} href="/catatan?scope=PERSONAL">Pribadi</Link><Link prefetch={false} href="/catatan?scope=ROLE">Per Role</Link><Link prefetch={false} href="/catatan?scope=MAIN">Utama</Link></div></div>:primary};
     return <nav className={klass}>{klass.includes('navList')?sections.map(([label,paths])=>{const group=paths.flatMap(href=>items.filter(i=>i.href===href));return group.length?<div className="navGroup" key={label}><small className="navGroupLabel">{label}</small>{group.map(link)}</div>:null}):items.map(link)}</nav>
   };
 
-  const account=<div className="sideActions">{user?.role==='ADMIN'&&<Link className="sideButton mobileAccountAccess" href="/tim-akses"><Users size={18}/><span>Akses login & pengguna</span></Link>}{user&&quickItems.length>0&&<div className="desktopQuickAdd"><button className="sideButton quickAddButton" onClick={()=>setQuickOpen(v=>!v)} aria-expanded={quickOpen}><Plus size={18}/><span>Tambah Data</span></button>{quickOpen&&<div className="quickAddPanel">{quickItems.map(item=>{const Icon=item.icon;return <Link key={item.href} href={item.href} className="quickAddItem"><Icon size={17}/><span>{item.label}</span></Link>})}</div>}</div>}{!user&&<div className="viewerAccess"><div className="viewerAccessInfo"><Eye size={16}/><span><strong>Mode Viewer</strong><small>Akses baca saja</small></span></div><Link className="sideButton viewerLoginButton" href="/login"><LogIn size={18}/>Masuk Admin</Link></div>}
+  const account=<div className="sideActions">{user?.role==='ADMIN'&&<Link prefetch={false} className="sideButton mobileAccountAccess" href="/tim-akses"><Users size={18}/><span>Akses login & pengguna</span></Link>}{user&&quickItems.length>0&&<div className="desktopQuickAdd"><button className="sideButton quickAddButton" onClick={()=>setQuickOpen(v=>!v)} aria-expanded={quickOpen}><Plus size={18}/><span>Tambah Data</span></button>{quickOpen&&<div className="quickAddPanel">{quickItems.map(item=>{const Icon=item.icon;return <Link prefetch={false} key={item.href} href={item.href} className="quickAddItem"><Icon size={17}/><span>{item.label}</span></Link>})}</div>}</div>}{!user&&<div className="viewerAccess"><div className="viewerAccessInfo"><Eye size={16}/><span><strong>Mode Viewer</strong><small>Akses baca saja</small></span></div><Link prefetch={false} className="sideButton viewerLoginButton" href="/login"><LogIn size={18}/>Masuk Admin</Link></div>}
     {user&&<div className="userBox">
       <div className="userIdentity"><strong>{user?.display_name||user?.username||'Simpul'}</strong><small>{user?roleLabel[user.role]:'Memuat…'}</small></div>
       <button className="iconOnly accountLogoutButton" disabled={loggingOut} onClick={()=>void logout()} aria-label="Keluar dari akun"><LogOut size={18}/><span className="mobileAccountLogoutText">Keluar</span></button>
@@ -164,17 +168,17 @@ export default function AppShell({children}:{children:React.ReactNode}){
       <header className="mobileHeader">
         <div className="mobileHeaderStart">
           <button type="button" className="iconOnly mobileMenuButton" onClick={()=>{setDrawer(true);setMoreOpen(false);setQuickOpen(false)}} aria-label="Buka semua menu" aria-controls="simpul-mobile-menu" aria-expanded={drawer}><Menu size={20}/></button>
-          <Link href="/" className="mobileBrand"><Image src="/simpul-logo.webp" alt="" width={48} height={48} priority/><span><b>Simpul</b><small>{title}</small></span></Link>
+          <Link prefetch={false} href="/" className="mobileBrand"><Image src="/simpul-logo.webp" alt="" width={48} height={48} priority/><span><b>Simpul</b><small>{title}</small></span></Link>
         </div>
         <div className="headerActions">
-          {!user&&<Link href="/login" className="headerLogin"><LogIn size={16}/>Masuk</Link>}
+          {!user&&<Link prefetch={false} href="/login" className="headerLogin"><LogIn size={16}/>Masuk</Link>}
           <button className="iconOnly headerTheme" onClick={()=>setDark(v=>!(v??false))} aria-label={dark?'Aktifkan mode terang':'Aktifkan mode gelap'} title={dark?'Mode terang':'Mode gelap'} aria-pressed={dark===true}>{dark?<Sun size={19}/>:<Moon size={19}/>}</button>
         </div>
       </header>
       <NavigationReturn/>
-      <div className="pageContent" key={path}>{logoutError&&<p role="alert">{logoutError}</p>}{checking?<p role="status">Memeriksa sesi…</p>:sessionFailed?<div role="alert">Sesi belum dapat diverifikasi. <button type="button" onClick={()=>window.location.reload()}>Coba lagi</button></div>:children}</div>
+      <div className="pageContent" key={path}>{logoutError&&<p role="alert">{logoutError}</p>}{checking&&path!=='/'?<p role="status">Memeriksa sesi…</p>:sessionFailed?<div role="alert">Sesi belum dapat diverifikasi. <button type="button" onClick={()=>window.location.reload()}>Coba lagi</button></div>:<SessionContext.Provider value={checking?undefined:user}>{children}</SessionContext.Provider>}</div>
       {(moreOpen||quickOpen)&&<button type="button" className="mobilePanelDismiss" aria-label="Tutup menu terbuka" onClick={()=>{setMoreOpen(false);setQuickOpen(false)}}/>}
-      {user&&quickItems.length>0&&!path.startsWith('/presensi')&&<><button className="mobileQuickFab" onClick={()=>{setQuickOpen(v=>!v);setMoreOpen(false);setDrawer(false)}} aria-label={quickOpen?'Tutup tambah data':'Tambah data'} aria-expanded={quickOpen}>{quickOpen?<X size={22}/>:<Plus size={22}/>}</button>{quickOpen&&<div className="mobileQuickPanel"><div className="quickAddGrid">{quickItems.map(item=>{const Icon=item.icon;return <Link key={item.href} href={item.href} className="quickAddItem"><Icon size={18}/><span>{item.label}</span></Link>})}</div></div>}</>}
+      {user&&quickItems.length>0&&!path.startsWith('/presensi')&&<><button className="mobileQuickFab" onClick={()=>{setQuickOpen(v=>!v);setMoreOpen(false);setDrawer(false)}} aria-label={quickOpen?'Tutup tambah data':'Tambah data'} aria-expanded={quickOpen}>{quickOpen?<X size={22}/>:<Plus size={22}/>}</button>{quickOpen&&<div className="mobileQuickPanel"><div className="quickAddGrid">{quickItems.map(item=>{const Icon=item.icon;return <Link prefetch={false} key={item.href} href={item.href} className="quickAddItem"><Icon size={18}/><span>{item.label}</span></Link>})}</div></div>}</>}
       <nav className="mobileBottomNav" aria-label="Navigasi utama">
         {renderNav(mobilePrimary,'bottomNavItems')}
         {mobileMore.length>0&&<button className={moreOpen?'bottomNavMore active':'bottomNavMore'} onClick={()=>{setMoreOpen(v=>!v);setDrawer(false);setQuickOpen(false)}} aria-expanded={moreOpen}><span><MoreHorizontal size={20}/></span><small>Lainnya</small></button>}

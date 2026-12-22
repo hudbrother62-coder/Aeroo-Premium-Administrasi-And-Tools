@@ -5,6 +5,7 @@ import {useSearchParams} from 'next/navigation';
 import {FormEvent,Suspense,useEffect,useMemo,useRef,useState} from 'react';
 import {Archive,Download,FileUp,RotateCcw,Trash2,Users} from 'lucide-react';
 import {type Role,type Audience,readScopesForRole,writeScopesForRole} from '@/lib/access';
+import {useSimpulSession} from '@/components/AppShell';
 
 type Member={member_memberships?:any[];revision?:number;id:string;name:string;gender?:string;phone?:string;section?:string;status:string;class_id?:string;classes?:{name?:string};member_categories?:Array<{category_id:string;categories?:{name?:string;slug?:string}}>};
 type ClassRow={id:string;name:string;audience:string};
@@ -15,10 +16,14 @@ const tabs=[['ALL','Semua'],['KELOMPOK','Kelompok'],['CABERAWIT','Caberawit'],['
 export default function DatabasePage(){return <Suspense fallback={<main><p>Memuat database…</p></main>}><DatabaseContent/></Suspense>}
 function DatabaseContent(){
   const requestedCreate=useSearchParams().get('create');
-  const[segment,setSegment]=useState('ALL'),[q,setQ]=useState(''),[classId,setClassId]=useState(''),[levelId,setLevelId]=useState(''),[statusFilter,setStatusFilter]=useState(()=>typeof window!=='undefined'&&new URLSearchParams(window.location.search).get('archived')==='1'?'INACTIVE':'ACTIVE'),[sort,setSort]=useState('source'),[office,setOffice]=useState('');
+  const session=useSimpulSession();
+  const role:Role|null=session?.role??null;
+  const readableScopes=(session?.read_scopes??readScopesForRole(role??'VIEWER')) as Audience[];
+  const writableScopes=(session?.write_scopes??writeScopesForRole(role??'VIEWER')) as Audience[];
+  const[segment,setSegment]=useState(()=>role==='ADMIN'?'ALL':readableScopes.includes('CABERAWIT')?'CABERAWIT':readableScopes.includes('KELOMPOK')?'KELOMPOK':readableScopes[0]||'CABERAWIT'),[q,setQ]=useState(''),[classId,setClassId]=useState(''),[levelId,setLevelId]=useState(''),[statusFilter,setStatusFilter]=useState(()=>typeof window!=='undefined'&&new URLSearchParams(window.location.search).get('archived')==='1'?'INACTIVE':'ACTIVE'),[sort,setSort]=useState('source'),[office,setOffice]=useState('');
   const[data,setData]=useState<Member[]>([]),[classes,setClasses]=useState<ClassRow[]>([]),[categories,setCategories]=useState<Category[]>([]),[levels,setLevels]=useState<LevelRow[]>([]);
-  const[readableScopes,setReadableScopes]=useState<Audience[]>([]),[writableScopes,setWritableScopes]=useState<Audience[]>([]);
-   const[role,setRole]=useState<Role|null>(null),[selected,setSelected]=useState<string[]>([]),[bulkCategories,setBulkCategories]=useState<string[]>([]),[bulkClass,setBulkClass]=useState('');
+  const[page,setPage]=useState(1);
+  const[selected,setSelected]=useState<string[]>([]),[bulkCategories,setBulkCategories]=useState<string[]>([]),[bulkClass,setBulkClass]=useState('');
   const[showClass,setShowClass]=useState(false),[className,setClassName]=useState('');
   const[showLevel,setShowLevel]=useState(false),[levelName,setLevelName]=useState('');
   const[classCounts,setClassCounts]=useState<Record<string,number>|null>(null);
@@ -39,33 +44,28 @@ function DatabaseContent(){
       const r=await fetch('/api/members?'+params,{cache:fresh?'no-store':'default'});
       const j=await r.json();
       if(!r.ok)throw new Error(j.error||'Database tidak dapat dimuat.');
-      setData(j);
+      setData(j);setPage(1);
     }catch(e){setError(e instanceof Error?e.message:'Gagal memuat database.')}finally{setLoading(false)}
   }
   async function loadMeta(){
     try{
-      const [c,g,u,l]=await Promise.all([fetch('/api/classes'),fetch('/api/categories'),fetch('/api/auth/me'),fetch('/api/levels')]);
-      if(!c.ok||!g.ok||!u.ok||!l.ok)throw new Error('Filter database tidak dapat dimuat.');
-      const [cv,gv,uv,lv]=await Promise.all([c.json(),g.json(),u.json(),l.json()]);
-      setClasses(cv);setCategories(gv);setLevels(Array.isArray(lv)?lv:[]);setRole(uv.role);
-       const read=(Array.isArray(uv.read_scopes)?uv.read_scopes:readScopesForRole(uv.role)) as Audience[];
-       const write=(Array.isArray(uv.write_scopes)?uv.write_scopes:writeScopesForRole(uv.role)) as Audience[];
-       setReadableScopes(read);setWritableScopes(write);
-       if(uv.role!=='ADMIN')setSegment(read.includes('CABERAWIT')?'CABERAWIT':read.includes('KELOMPOK')?'KELOMPOK':read[0]||'CABERAWIT');
+      const [c,g,l]=await Promise.all([fetch('/api/classes'),fetch('/api/categories'),fetch('/api/levels')]);
+      if(!c.ok||!g.ok||!l.ok)throw new Error('Filter database tidak dapat dimuat.');
+      const [cv,gv,lv]=await Promise.all([c.json(),g.json(),l.json()]);
+      setClasses(cv);setCategories(gv);setLevels(Array.isArray(lv)?lv:[]);
     }catch(e){setError(e instanceof Error?e.message:'Gagal memuat filter database.')}
   }
   useEffect(()=>{void loadMeta()},[]);
   useEffect(()=>{if(requestedCreate==='class')setShowClass(true);if(requestedCreate==='level')setShowLevel(true)},[requestedCreate]);
-  useEffect(()=>{void loadMembers()},[segment,classId,levelId,statusFilter,sort]);
+  useEffect(()=>{if(role)void loadMembers()},[role,segment,classId,levelId,statusFilter,sort]);
   useEffect(()=>setSelected([]),[segment,classId,levelId,statusFilter,sort]);
   useEffect(()=>{
     if(!role||archived||!['CABERAWIT','MUDA_MUDI'].includes(segment)){setClassCounts(null);return;}
     const c=new AbortController();
     setClassCounts(null);
-    fetch('/api/members?'+new URLSearchParams({segment,status:'ACTIVE',mode:'list'}),{cache:'no-store',signal:c.signal}).then(async r=>{
+    fetch('/api/members?'+new URLSearchParams({segment,status:'ACTIVE',mode:'counts'}),{cache:'no-store',signal:c.signal}).then(async r=>{
       if(!r.ok)throw new Error('Kelas belum dapat dihitung.');
-      const members:Member[]=await r.json();const next:Record<string,number>={};
-      for(const m of members){const distinct=new Set<string>(m.member_memberships?.filter(mm=>mm.effective&&mm.class_id).map(mm=>mm.class_id));for(const key of distinct)next[key]=(next[key]??0)+1;}
+      const next:Record<string,number>=await r.json();
       if(!c.signal.aborted)setClassCounts(next);
     }).catch(()=>{if(!c.signal.aborted)setClassCounts(null)});
     return()=>c.abort();
@@ -160,6 +160,8 @@ function DatabaseContent(){
     }catch(e){setError(e instanceof Error?e.message:'Gagal memindah kelas.')}
   }
   const selectAll=selected.length===data.length&&data.length>0;
+  const pageSize=30,pages=Math.max(1,Math.ceil(data.length/pageSize)),currentPage=Math.min(page,pages),offset=(currentPage-1)*pageSize;
+  const visibleData=data.slice(offset,offset+pageSize);
 
   return <div className="databasePage">
     <div className="pageHeader databasePageHeader"><h1>Database</h1>{canWrite&&<Link className="btn" href="/database/tambah">+ Data</Link>}</div>
@@ -186,11 +188,11 @@ function DatabaseContent(){
       <button className="btn ghost" type="button" onClick={()=>setSelected([])} disabled={busy}>Batal pilih</button>
     </div>}
     <div className="mobileMemberList section" aria-label="Daftar nama anggota">
-      {loading&&!data.length?<div className="card" role="status">Memuat database…</div>:data.map((m,index)=><div className="mobileMemberRow" key={m.id}>
+      {loading&&!data.length?<div className="card" role="status">Memuat database…</div>:visibleData.map((m,index)=><div className="mobileMemberRow" key={m.id}>
         {(canWrite&&!archived||role==='ADMIN')&&<input className="mobileMemberCheckbox" type="checkbox" aria-label={`Pilih ${m.name}`} checked={selected.includes(m.id)} onChange={e=>setSelected(v=>e.target.checked?[...v,m.id]:v.filter(x=>x!==m.id))}/>}
-        <span className="mobileMemberNumber">{index+1}.</span>
-        {role==='VIEWER'?<span className="mobileMemberName">{m.name}</span>:<Link className="mobileMemberName" href={'/database/'+m.id}>{m.name}</Link>}
-        {role!=='VIEWER'&&<Link className="mobileMemberDetail" href={'/database/'+m.id} aria-label={`Lihat detail ${m.name}`}>Detail</Link>}
+        <span className="mobileMemberNumber">{offset+index+1}.</span>
+        {role==='VIEWER'?<span className="mobileMemberName">{m.name}</span>:<Link prefetch={false} className="mobileMemberName" href={'/database/'+m.id}>{m.name}</Link>}
+        {role!=='VIEWER'&&<Link prefetch={false} className="mobileMemberDetail" href={'/database/'+m.id} aria-label={`Lihat detail ${m.name}`}>Detail</Link>}
         {role==='ADMIN'&&<details className="mobileMemberActions">
           <summary aria-label={`Kelola ${m.name}`}>Aksi</summary>
           <div className="mobileMemberActionList">
@@ -201,7 +203,8 @@ function DatabaseContent(){
       </div>)}
       {!loading&&!data.length&&<div className="card emptyState">{archived?'Arsip kosong.':'Belum ada data pada filter ini.'}</div>}
     </div>
-    <div className="tableWrap responsiveWrap section databaseDesktopTable"><table className="table responsiveTable"><thead><tr><th><span style={{display:"inline-flex",alignItems:"center",gap:10}}>{(canWrite&&!archived||role==='ADMIN')&&<input type="checkbox" aria-label="Pilih semua" checked={selectAll} onChange={e=>setSelected(e.target.checked?data.map(x=>x.id):[])}/>}<span>No.</span></span></th><th>Nama</th><th>Program</th><th>Jenjang</th><th>Kelas</th><th>Aksi</th></tr></thead><tbody>{loading&&!data.length?<tr><td colSpan={6}>Memuat database…</td></tr>:data.map((m,index)=><tr key={m.id} draggable={canWrite&&!archived} onDragStart={e=>e.dataTransfer.setData('text/member-id',m.id)}><td data-label="No."><span style={{display:"inline-flex",alignItems:"center",gap:10}}>{(canWrite&&!archived||role==='ADMIN')&&<input type="checkbox" aria-label={`Pilih ${m.name}`} checked={selected.includes(m.id)} onChange={e=>setSelected(v=>e.target.checked?[...v,m.id]:v.filter(x=>x!==m.id))}/>}<span style={{fontVariantNumeric:"tabular-nums"}}>{index+1}</span></span></td><td data-label="Nama">{role==='VIEWER'?<strong>{m.name}</strong>:<Link className="personLink" href={'/database/'+m.id}><strong>{m.name}</strong></Link>}<small className="muted memberPhone">{m.phone||''}</small></td><td data-label="Program">{m.member_memberships?.filter(mm=>mm.effective??mm.active).map(mm=>mm.categories?.name).filter((x:any)=>x&&x!=='Pengurus').join(', ')||'—'}</td><td data-label="Jenjang">{m.member_memberships?.filter(mm=>mm.effective??mm.active).map(mm=>mm.levels?.name).filter(Boolean).filter((v:string,i:number,a:string[])=>a.indexOf(v)===i).join(', ')||'—'}</td><td data-label="Kelas">{m.member_memberships?.filter(mm=>mm.effective??mm.active).map(mm=>mm.classes?.name).filter(Boolean).join(', ')||'—'}</td><td data-label="Aksi"><div className="row">{canWrite&&!archived&&<Link className="smallAction" href={"/database/tambah?id="+m.id}>Edit biodata</Link>}{role==='ADMIN'&&(archived?<><button className="smallAction" disabled={busy} onClick={()=>void action(m.id,'restore')} title="Pulihkan"><RotateCcw size={16}/> Pulihkan</button><button className="smallAction danger" disabled={busy} onClick={()=>void action(m.id,'delete')} title="Hapus permanen"><Trash2 size={16}/> Hapus</button></>:<button className="smallAction" disabled={busy} onClick={()=>void action(m.id,'archive')} title="Arsipkan"><Archive size={16}/> Arsipkan</button>)}</div></td></tr>)}{!loading&&!data.length&&<tr><td colSpan={6}><div className="emptyState"><Users size={24}/><p>{archived?'Arsip kosong.':'Belum ada data pada filter ini.'}</p></div></td></tr>}</tbody></table></div>
+    <div className="tableWrap responsiveWrap section databaseDesktopTable"><table className="table responsiveTable"><thead><tr><th><span style={{display:"inline-flex",alignItems:"center",gap:10}}>{(canWrite&&!archived||role==='ADMIN')&&<input type="checkbox" aria-label="Pilih semua hasil filter" checked={selectAll} onChange={e=>setSelected(e.target.checked?data.map(x=>x.id):[])}/>}<span>No.</span></span></th><th>Nama</th><th>Program</th><th>Jenjang</th><th>Kelas</th><th>Aksi</th></tr></thead><tbody>{loading&&!data.length?<tr><td colSpan={6}>Memuat database…</td></tr>:visibleData.map((m,index)=><tr key={m.id} draggable={canWrite&&!archived} onDragStart={e=>e.dataTransfer.setData('text/member-id',m.id)}><td data-label="No."><span style={{display:"inline-flex",alignItems:"center",gap:10}}>{(canWrite&&!archived||role==='ADMIN')&&<input type="checkbox" aria-label={`Pilih ${m.name}`} checked={selected.includes(m.id)} onChange={e=>setSelected(v=>e.target.checked?[...v,m.id]:v.filter(x=>x!==m.id))}/>}<span style={{fontVariantNumeric:"tabular-nums"}}>{offset+index+1}</span></span></td><td data-label="Nama">{role==='VIEWER'?<strong>{m.name}</strong>:<Link prefetch={false} className="personLink" href={'/database/'+m.id}><strong>{m.name}</strong></Link>}<small className="muted memberPhone">{m.phone||''}</small></td><td data-label="Program">{m.member_memberships?.filter(mm=>mm.effective??mm.active).map(mm=>mm.categories?.name).filter((x:any)=>x&&x!=='Pengurus').join(', ')||'—'}</td><td data-label="Jenjang">{m.member_memberships?.filter(mm=>mm.effective??mm.active).map(mm=>mm.levels?.name).filter(Boolean).filter((v:string,i:number,a:string[])=>a.indexOf(v)===i).join(', ')||'—'}</td><td data-label="Kelas">{m.member_memberships?.filter(mm=>mm.effective??mm.active).map(mm=>mm.classes?.name).filter(Boolean).join(', ')||'—'}</td><td data-label="Aksi"><div className="row">{canWrite&&!archived&&<Link className="smallAction" href={"/database/tambah?id="+m.id}>Edit biodata</Link>}{role==='ADMIN'&&(archived?<><button className="smallAction" disabled={busy} onClick={()=>void action(m.id,'restore')} title="Pulihkan"><RotateCcw size={16}/> Pulihkan</button><button className="smallAction danger" disabled={busy} onClick={()=>void action(m.id,'delete')} title="Hapus permanen"><Trash2 size={16}/> Hapus</button></>:<button className="smallAction" disabled={busy} onClick={()=>void action(m.id,'archive')} title="Arsipkan"><Archive size={16}/> Arsipkan</button>)}</div></td></tr>)}{!loading&&!data.length&&<tr><td colSpan={6}><div className="emptyState"><Users size={24}/><p>{archived?'Arsip kosong.':'Belum ada data pada filter ini.'}</p></div></td></tr>}</tbody></table></div>
 
+    {data.length>0&&<nav className="toolbar section" aria-label="Halaman daftar anggota"><span>Menampilkan {offset+1}–{Math.min(offset+pageSize,data.length)} dari {data.length} anggota</span><button type="button" className="btn ghost" disabled={currentPage===1} onClick={()=>setPage(currentPage-1)}>Sebelumnya</button><button type="button" className="btn ghost" disabled={currentPage===pages} onClick={()=>setPage(currentPage+1)}>Berikutnya</button></nav>}
   </div>;
 }

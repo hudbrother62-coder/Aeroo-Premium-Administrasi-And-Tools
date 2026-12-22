@@ -25,15 +25,16 @@ export default function ReportPage(){
   const[aiNote,setAiNote]=useState(false),[aiInstruction,setAiInstruction]=useState('');
   const[manualNote,setManualNote]=useState('');
   const[loading,setLoading]=useState(false);
+  const[loadingOptions,setLoadingOptions]=useState(true);
   const[preview,setPreview]=useState<Record<string,any>|null>(null);
   const[message,setMessage]=useState('');
   const[error,setError]=useState('');
 
   const load=()=>Promise.all([
-    Promise.all([fetch('/api/members').then(r=>r.json()),fetch('/api/members?archived=1').then(r=>r.json())]).then(([a,b])=>[...(Array.isArray(a)?a:[]),...(Array.isArray(b)?b:[])]),
+    fetch('/api/members?status=ALL&mode=report',{cache:'no-store'}).then(async r=>{if(!r.ok)throw Error('Peserta laporan belum dapat dimuat.');return r.json();}),
     fetch('/api/report-templates').then(r=>r.json()),fetch('/api/targets/import').then(r=>r.json()),fetch('/api/classes?audience=CABERAWIT').then(r=>r.json())
   ]).then(([m,t,v,c])=>{setClasses(Array.isArray(c)?c:[]);setVersions(Array.isArray(v)?v:[]);if(!versionId)setVersionId(Array.isArray(v)&&v[0]?v[0].id:'__unversioned__');setMembers(Array.isArray(m)?m:[]);setTemplates(Array.isArray(t)?t:[]);if(!memberId&&Array.isArray(m)&&m[0])setMemberId(m[0].id)});
-  useEffect(()=>{void load()},[]);
+  useEffect(()=>{void load().catch(e=>setError(e instanceof Error?e.message:'Data laporan belum dapat dimuat.')).finally(()=>setLoadingOptions(false))},[]);
 
   const matching=useMemo(()=>templates.filter(t=>t.kind===format),[templates,format]);
   const classOptions=useMemo(()=>{const map=new Map(classes.map(c=>[c.id,c.name]));for(const m of members)for(const p of reportMemberships(m.member_memberships??[],from,to)){if(p.class_id)map.set(p.class_id,p.class_name||p.class_id)}return [...map].map(([id,name])=>({id,name}))},[members,classes,from,to]);
@@ -72,6 +73,7 @@ export default function ReportPage(){
       <section className="card">
         <h2>Buat Laporan</h2>
         <div className="tabBar"><button className={mode==='individual'?'tab active':'tab'} onClick={()=>setMode('individual')}>Individu</button><button className={mode==='class'?'tab active':'tab'} onClick={()=>setMode('class')}>Kelas</button></div>
+        {loadingOptions&&<p role="status">Memuat pilihan peserta, kelas, dan template…</p>}
         <div className="formGrid">
           <label>Kelas<select className="select" value={classFilter} onChange={e=>{setClassFilter(e.target.value);setMemberId('')}}><option value="">Semua kelas</option>{classOptions.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
           {mode==='individual'&&<label>Individu<select className="select" value={memberId} onChange={e=>setMemberId(e.target.value)}><option value="">Pilih</option>{visibleMembers.map(m=><option key={m.id} value={m.id}>{m.name}</option>)}</select></label>}
@@ -86,8 +88,8 @@ export default function ReportPage(){
         {!aiNote&&mode==='class'&&<label>Catatan kelas (opsional)<textarea className="textarea" value={manualNote} onChange={e=>setManualNote(e.target.value)}/></label>}
         <details className="notice section"><summary>Placeholder template</summary><div className="itemMeta section"><strong>{'{{NAMA}}'}</strong>, {'{{PERIODE}}'}, {'{{KELAS}}'}, {'{{JENJANG}}'}, {'{{HADIR}}'}, {'{{IZIN}}'}, {'{{ALFA}}'}, {'{{KEHADIRAN}}'}, {'{{PROGRES}}'}, {'{{CATATAN}}'}</div></details>
         {error&&<div className="notice error section">{error}</div>}{message&&<div className="notice section">{message}</div>}
-        <button className="btn section" onClick={()=>void generate()} disabled={loading||!versionId||(mode==='individual'&&!memberId)||(mode==='class'&&!classFilter)}>{loading?'Menyusun laporan…':'Cetak'}</button>
-        <button className="btn section" onClick={()=>void generate(true)} disabled={loading||!versionId||(mode==='individual'&&!memberId)||(mode==='class'&&!classFilter)}>Pratinjau</button>
+        <button className="btn section" onClick={()=>void generate()} disabled={loading||loadingOptions||!versionId||(mode==='individual'&&!memberId)||(mode==='class'&&!classFilter)}>{loading?'Menyusun laporan…':'Cetak'}</button>
+        <button className="btn section" onClick={()=>void generate(true)} disabled={loading||loadingOptions||!versionId||(mode==='individual'&&!memberId)||(mode==='class'&&!classFilter)}>Pratinjau</button>
         {preview&&<div className="section"><h2>{preview.title}</h2><table><tbody>{Object.entries(preview.values||{}).map(([k,v])=><tr key={k}><th>{k}</th><td>{String(v)}</td></tr>)}</tbody></table>{(preview.individuals||[{name:'Perkembangan target',details:preview.details}]).map((p:any,i:number)=><div key={i}><h3>{p.name}</h3><table><thead><tr><th>Target</th><th>Nilai</th><th>Catatan</th></tr></thead><tbody>{(p.details||[]).map((d:any,j:number)=><tr key={j}><td>{d.target}</td><td>{d.value??'Belum dinilai'}</td><td>{d.note}</td></tr>)}</tbody></table></div>)}</div>}
       </section>
       <form className="card writeOnly" onSubmit={upload}>

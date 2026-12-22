@@ -6,6 +6,7 @@ import {BookOpenText,ArrowRight,ClipboardList,Target,CheckCheck,UsersRound,Calen
 import {jakartaDate} from '@/lib/domain';
 import {isNotulensi} from '@/lib/journal-kind';
 import {readScopesForRole,writeScopesForRole,type Audience} from '@/lib/access';
+import {useSimpulSession} from '@/components/AppShell';
 
 type Journal={id:string;class_id?:string;journal_date:string;journal_kind:string;title:string;state?:string;follow_up?:string;classes?:{id?:string;name?:string;level_id?:string};assessment?:{meeting_minutes?:boolean;class_assessment?:{level_id?:string};ai_target_analysis?:{matches?:Array<{target_id:string;relation?:string}>}};journal_progress?:Array<{member_id?:string;participant_key?:string;target_id?:string;progress_value?:number|null}>};
 type ClassRow={id:string;name:string;level_id?:string;audience:string};
@@ -17,9 +18,10 @@ export default function JournalDashboard(){
   const[month,setMonth]=useState(jakartaDate().slice(0,7));
   const[classId,setClassId]=useState('');
   const[kind,setKind]=useState('');
-  const[role,setRole]=useState('VIEWER');
-  const[readScopes,setReadScopes]=useState<Audience[]|null>(null);
-  const[writeScopes,setWriteScopes]=useState<Audience[]|null>(null);
+  const session=useSimpulSession();
+  const role=session?.role??'VIEWER';
+  const readScopes=session?.read_scopes as Audience[]|undefined;
+  const writeScopes=session?.write_scopes as Audience[]|undefined;
   const[classes,setClasses]=useState<ClassRow[]>([]);
   const[journals,setJournals]=useState<Journal[]>([]);
   const[loading,setLoading]=useState(true);
@@ -28,21 +30,13 @@ export default function JournalDashboard(){
 
   useEffect(()=>{
     let active=true;
-    Promise.allSettled([fetch('/api/classes').then(r=>r.json()),fetch('/api/auth/me').then(r=>r.json())]).then(([c,u])=>{
-      if(!active)return;
-      if(c.status==='fulfilled'&&Array.isArray(c.value))setClasses(c.value);
-      if(u.status==='fulfilled'&&u.value){
-        setRole(u.value.role||'VIEWER');
-        setReadScopes(Array.isArray(u.value.read_scopes)?u.value.read_scopes:null);
-        setWriteScopes(Array.isArray(u.value.write_scopes)?u.value.write_scopes:null);
-      }
-    });
+    fetch('/api/classes').then(async r=>{if(!r.ok)throw Error('Kelas tidak dapat dimuat');return r.json()}).then(c=>{if(active&&Array.isArray(c))setClasses(c)}).catch(()=>{if(active)setError('Pilihan kelas belum dapat dimuat.');});
     return()=>{active=false};
   },[]);
   useEffect(()=>{
     const controller=new AbortController();
     setLoading(true);setError('');
-    fetch('/api/journals?month='+encodeURIComponent(month),{signal:controller.signal})
+    fetch('/api/journals?mode=summary&month='+encodeURIComponent(month),{signal:controller.signal})
       .then(async r=>{const value=await r.json();if(!r.ok)throw Error(value.error||'Data jurnal tidak tersedia');return value})
       .then(value=>{if(!controller.signal.aborted)setJournals(Array.isArray(value)?value:[])})
       .catch(e=>{if(!controller.signal.aborted)setError(e instanceof Error?e.message:'Gagal memuat jurnal')})

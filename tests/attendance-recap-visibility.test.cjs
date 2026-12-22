@@ -23,7 +23,7 @@ test('rekap opens attendance by default while generic summary stays reachable',(
 
 test('recap recovers from individual period failures without hiding other months',()=>{
  const source=fs.readFileSync('components/AttendanceRecap.tsx','utf8');
- assert.match(source,/Promise\.allSettled\(activeMonths\.map/);
+ assert.match(source,/Promise\.allSettled\(activeMonths\.slice\(i,i\+2\)\.map/);
  assert.match(source,/if\(successful\.length\)/);
  assert.match(source,/setData\(mergeRecapMonths\(successful\)\)/);
  assert.match(source,/Muat ulang rekap/);
