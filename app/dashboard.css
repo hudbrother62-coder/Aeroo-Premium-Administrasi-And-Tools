@@ -253,3 +253,68 @@ html[data-theme="dark"] .simDashboard{--sim-panel:var(--surface);--sim-surface:v
 .simPanelTitle{margin-bottom:8px}
 .simStatTop{display:none}
 }
+
+/* Phone dashboard: four filters in two rows, not three stacked blocks.
+   Keep the original controls, permissions, and selected values intact. */
+@media(max-width:520px){
+  .simDashboard{gap:8px;padding-bottom:8px}
+  .simDashboard .simHero,.publicDashboard .simHero{min-height:0;padding:11px 13px;gap:4px;border-radius:9px}
+  .simDashboard .simHero:before{top:12px;bottom:12px;width:2px}
+  .simDashboard .simHero h1{font-size:22px;line-height:1.15;margin:0 0 3px;letter-spacing:-.03em}
+  .simDashboard .simEyebrow{display:none}
+  .simDashboard .simHero p{font-size:11px;line-height:1.35}
+  .publicHeroPeriod{gap:5px}
+  .publicHeroPeriod>svg{width:13px;height:13px}
+  .publicHeroPeriod span,.publicHeroPeriod strong{font-size:11px;gap:5px}
+  .simDashboard .simControls{padding:8px;gap:5px;border-radius:9px}
+  .simDashboard:not(.publicDashboard) .simControls{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:4px 7px}
+  .simDashboard:not(.publicDashboard) .simFilterGroup,.simDashboard:not(.publicDashboard) .simMonthPicker,
+  .publicControls .simFilterGroup,.publicControls .simMonthPicker{display:contents}
+  .simDashboard:not(.publicDashboard) .simFilterGroup>label:first-child{grid-column:1;grid-row:1}
+  .simDashboard:not(.publicDashboard) .simMonthPicker>label:first-child{grid-column:2;grid-row:1}
+  .simDashboard:not(.publicDashboard) .simMonthPicker>label:last-child{grid-column:1;grid-row:2}
+  .simDashboard:not(.publicDashboard) .simFilterGroup>label:last-child{grid-column:2;grid-row:2}
+  .simDashboard .simFilterGroup label{display:grid;gap:2px;min-width:0}
+  .simDashboard .simFilterGroup label>span{font-size:11px;line-height:1.1;gap:3px}
+  .simDashboard .simFilterGroup label>span svg{display:none}
+  .simDashboard .simSelect{height:40px;min-height:40px;width:100%;min-width:0;max-width:100%;font-size:13px;padding:0 8px;border-radius:7px}
+  .simDashboard:not(.publicDashboard) .simControlActions{grid-column:1/-1;grid-row:3;display:flex;justify-content:flex-end;gap:6px;width:100%;justify-self:stretch}
+  .simDashboard .simIconButton,.simDashboard .simReportLink,.simDashboard .simRefresh{min-height:40px;height:40px;border-radius:7px;font-size:12px}
+  .simDashboard .simIconButton{width:40px}
+  .simDashboard .simReportLink{padding:0 10px}
+  .simDashboard .simScope{margin:0;font-size:10.5px;line-height:1.35;gap:3px}
+  .simDashboard .simQuickActions{display:flex;flex-wrap:nowrap;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:thin;gap:5px;min-width:0;max-width:100%;padding:2px 0 4px}
+  .simDashboard .simQuickActions a{flex:0 0 auto;min-height:40px;font-size:11px;white-space:nowrap;padding:0 8px;gap:5px;border-radius:7px}
+  .simDashboard .simQuickActions a svg{width:14px;height:14px}
+  .simDashboard .simStats,.simDashboard .simLoadingGrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+  .simDashboard .simStat{min-height:0;padding:9px 10px;gap:4px;border-radius:8px}
+  .simDashboard .simStatLabel{font-size:12px;line-height:1.2}
+  .simDashboard .simStatValue{font-size:27px;line-height:1.05}
+  .simDashboard .simStat small{font-size:10.5px;line-height:1.25;margin-top:0}
+  .simDashboard .simSkeleton{height:86px;border-radius:8px}
+  .publicControls{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  .publicControls .simMonthPicker>label:first-child{grid-column:1;grid-row:1}
+  .publicControls .simMonthPicker>label:last-child{grid-column:2;grid-row:1}
+  .publicControls .simFilterGroup>label{grid-column:1;grid-row:2}
+  .publicControls .simRefresh{grid-column:2;grid-row:2;align-self:end;justify-self:stretch;justify-content:center;padding:0 8px}
+  .publicStatGrid{gap:6px}
+  .publicStat{min-height:0;padding:8px 10px;gap:4px;border-radius:8px}
+  .publicStat>span{font-size:12px}
+  .publicStat strong{font-size:28px}
+  .publicStat small{font-size:10.5px;line-height:1.25}
+  .publicStatMeeting{grid-template-columns:1fr auto;gap:1px 8px;align-items:center}
+  .publicStatMeeting small{grid-row:2;grid-column:1}
+  .publicStatMeeting strong{grid-row:1/3;grid-column:2}
+  .simDashboard .simRates,.publicAnalysis .simPanel{padding:12px;gap:8px;border-radius:9px}
+  .simRateGrid{gap:6px}
+  .simRateCard{padding:8px 10px;gap:5px}
+  .simRateCard strong{font-size:23px}
+  .simRateNote,.publicMethod,.publicCoverage p{font-size:11px}
+  .publicAnalysis{gap:8px}
+  .publicLegend>div{padding:7px 0}
+}
+@media(max-width:520px){
+ .simDashboard .simQuickActions{gap:4px}
+ .simDashboard .simQuickActions a{flex:1 0 auto;justify-content:center;padding:0 6px;font-size:11px}
+ .simDashboard .simQuickActions a svg{display:none}
+}

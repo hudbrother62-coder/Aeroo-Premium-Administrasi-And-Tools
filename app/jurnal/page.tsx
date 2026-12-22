@@ -73,7 +73,7 @@ export default function JournalDashboard(){
     </header>
 
     {role!=='VIEWER'&&<nav className="journalSubnav" aria-label="Navigasi jurnal">
-      <Link className="journalNavActive" href="/jurnal">Dashboard</Link><Link href="/jurnal/tulis">Tulis Jurnal</Link><Link href="/jurnal/buat">Formulir Lengkap</Link><Link href="/jurnal/riwayat">Riwayat Jurnal</Link><Link href="/notulensi">Notulensi</Link>
+      <Link className="journalNavActive" href="/jurnal">Ringkasan</Link><Link href="/jurnal/tulis">Tulis</Link><Link href="/jurnal/buat">Form lengkap</Link><Link href="/jurnal/riwayat">Riwayat</Link><Link href="/notulensi">Notulensi</Link>
     </nav>}
 
     {writable.length>0&&<section className="journalEasyEntry" aria-label="Mulai jurnal tanpa target manual">
