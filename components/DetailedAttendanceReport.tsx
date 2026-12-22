@@ -50,15 +50,15 @@ export default function DetailedAttendanceReport(){
         <div className="metricCard"><span>Kehadiran</span><strong>{report.summary.percentage===null?'Belum diisi':report.summary.percentage+'%'}</strong></div>
       </div>
       <h3 className="section">Rincian per kegiatan</h3>
-      <div className="tableWrap"><table className="table"><thead><tr><th>Tanggal</th><th>Kegiatan</th><th>Kategori</th><th>H</th><th>I</th><th>A</th><th>Belum</th><th>Total</th><th>Kehadiran</th></tr></thead>
-        <tbody>{report.events.map((r,i)=><tr key={r.Tanggal+'-'+i}><td>{r.Tanggal}</td><td>{r.Kegiatan}</td><td>{r.Kategori}</td><td>{r.Hadir}</td><td>{r.Izin}</td><td>{r.Alfa}</td><td>{r['Belum absen']}</td><td>{r['Total peserta']}</td><td>{r['Kehadiran (%)']}{typeof r['Kehadiran (%)']==='number'?'%':''}</td></tr>)}
+      <div className="tableWrap"><table className="table compactReportTable reportMeetingTable"><thead><tr><th>Tanggal</th><th>Kegiatan</th><th>Kategori</th><th>H</th><th>I</th><th>A</th><th>Belum</th><th>Total</th><th>Kehadiran</th></tr></thead>
+        <tbody>{report.events.map((r,i)=><tr key={r.Tanggal+'-'+i}><td data-label="Tanggal">{r.Tanggal}</td><td data-label="Kegiatan">{r.Kegiatan}</td><td data-label="Kategori">{r.Kategori}</td><td data-label="Hadir">{r.Hadir}</td><td data-label="Izin">{r.Izin}</td><td data-label="Alpa">{r.Alfa}</td><td data-label="Belum">{r['Belum absen']}</td><td data-label="Total">{r['Total peserta']}</td><td data-label="Kehadiran">{r['Kehadiran (%)']}{typeof r['Kehadiran (%)']==='number'?'%':''}</td></tr>)}
         {!report.events.length&&<tr><td colSpan={9}>Tidak ada kegiatan pada periode ini.</td></tr>}</tbody>
       </table></div>
       <h3 className="section">Detail individu</h3>
       <input className="input section" aria-label="Cari peserta atau kegiatan" placeholder="Cari nama, kegiatan, atau kelas…" value={search} onChange={e=>setSearch(e.target.value)}/>
       <p className="itemMeta">Menampilkan {Math.min(200,details.length)} dari {details.length} baris yang cocok. Unduhan Excel memuat seluruh baris.</p>
-      <div className="tableWrap"><table className="table"><thead><tr><th>Tanggal</th><th>Kegiatan</th><th>Peserta</th><th>Kelas</th><th>Status</th></tr></thead>
-        <tbody>{details.slice(0,200).map((r,i)=><tr key={i}><td>{r.Tanggal}</td><td>{r.Kegiatan}</td><td>{r.Peserta}</td><td>{r.Kelas}</td><td>{r.Status}</td></tr>)}
+      <div className="tableWrap"><table className="table compactReportTable reportParticipantTable"><thead><tr><th>Tanggal</th><th>Kegiatan</th><th>Peserta</th><th>Kelas</th><th>Status</th></tr></thead>
+        <tbody>{details.slice(0,200).map((r,i)=><tr key={i}><td data-label="Tanggal">{r.Tanggal}</td><td data-label="Kegiatan">{r.Kegiatan}</td><td data-label="Peserta">{r.Peserta}</td><td data-label="Kelas">{r.Kelas}</td><td data-label="Status">{r.Status}</td></tr>)}
         {!details.length&&<tr><td colSpan={5}>Tidak ada detail individu.</td></tr>}</tbody></table></div>
     </div>}
   </section>;

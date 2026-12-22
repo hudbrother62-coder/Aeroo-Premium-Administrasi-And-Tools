@@ -225,3 +225,126 @@
   .attendanceIndividualMeetingTop{gap:7px}
   .attendanceIndividualMeetingTop>.attendanceStatusChip{padding:5px 7px;font-size:10px}
 }
+
+/* Meeting browser: one source for calendar and list, detail is a focused view. */
+.meetingNavigator,.meetingDetail{min-width:0;max-width:100%;scroll-margin-top:84px}
+.meetingNavigatorHead,.meetingListHead,.meetingDetailHeader,.meetingDetailNav{display:flex;justify-content:space-between;align-items:center;gap:10px;min-width:0}
+.meetingNavigatorHead{margin-bottom:12px;flex-wrap:wrap}
+.meetingNavigatorHead h2,.meetingDetailHeader h2,.meetingListHead h3{margin:0;font-weight:700;overflow-wrap:anywhere}
+.meetingNavigatorHead h2,.meetingDetailHeader h2{font-size:19px}
+.meetingNavigatorHead p,.meetingDetailHeader p,.meetingListHead small{font-size:12px;color:var(--muted);line-height:1.45;margin:3px 0 0}
+.meetingViewSwitch{display:flex;gap:4px;border:1px solid var(--border);border-radius:8px;padding:3px;background:var(--surface-2)}
+.meetingViewSwitch button,.meetingCalendarHead button,.meetingDetailNav>div button{display:inline-flex;align-items:center;justify-content:center;gap:5px;border:1px solid transparent;min-height:40px;padding:0 10px;border-radius:6px;background:transparent;color:var(--muted);font-size:12px;font-weight:650;cursor:pointer}
+.meetingViewSwitch button[aria-pressed=true]{background:var(--primary-soft);color:var(--primary);border-color:var(--border)}
+.meetingCalendarHead button,.meetingDetailNav>div button{min-width:40px;border-color:var(--border);color:var(--text);background:var(--surface)}
+.meetingCalendarHead button:disabled,.meetingDetailNav>div button:disabled{color:var(--muted);opacity:.5;cursor:not-allowed}
+.meetingNavigatorGrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);align-items:start;gap:16px}
+.meetingListOnly{grid-template-columns:minmax(0,1fr)}
+.meetingCalendarPane,.meetingListPane{min-width:0}
+.meetingCalendarPane{border:1px solid var(--border);border-radius:10px;padding:12px;background:var(--surface)}
+.meetingCalendarHead{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:8px}
+.meetingCalendarHead strong{font-size:15px}
+.meetingCalendarGrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.meetingWeekday{color:var(--muted);text-align:center;font-size:11px;font-weight:650;padding:5px 0}
+.meetingCalendarDay{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:48px;padding:3px 0;min-width:0;background:var(--surface-2);border:1px solid var(--border);border-radius:6px;color:var(--text);font-size:13px}
+.meetingCalendarDay:disabled{color:var(--muted);border-color:transparent;background:transparent}
+.meetingCalendarDay.hasMeeting{border-color:var(--muted-2);cursor:pointer}
+.meetingCalendarDay.recorded{border-color:var(--primary);background:var(--primary-soft)}
+.meetingCalendarDay.selected{box-shadow:inset 0 0 0 2px var(--primary)}
+.meetingCalendarDay small{font-size:10px;color:var(--muted);line-height:1.1}
+.meetingCalendarDay.recorded small{color:var(--primary);font-weight:700}
+.meetingCalendarLegend{display:flex;align-items:center;flex-wrap:wrap;gap:7px 12px;margin-top:10px;color:var(--muted);font-size:11px}
+.meetingCalendarLegend span{display:flex;align-items:center;gap:5px}
+.meetingCalendarLegend span i{width:8px;height:8px;border-radius:2px;background:var(--primary)}
+.meetingCalendarLegend span:nth-child(2) i{background:transparent;border:1px solid var(--muted)}
+.meetingCalendarLegend>small{flex-basis:100%;font-size:11px}
+.meetingListHead{padding:5px 0 9px;border-bottom:1px solid var(--border)}
+.meetingListHead h3{font-size:14px}
+.meetingListRows{display:grid;gap:0;max-height:440px;overflow:auto;overscroll-behavior:contain}
+.meetingListOnly .meetingListRows{max-height:none}
+.meetingListRow{display:grid;grid-template-columns:40px minmax(0,1fr) 16px;align-items:center;text-align:left;gap:9px;min-height:60px;width:100%;padding:9px 3px;background:transparent;border:0;border-bottom:1px solid var(--border);color:var(--text);cursor:pointer}
+.meetingListRow:hover{background:var(--surface-2)}
+.meetingListDate{display:grid;justify-items:center;border:1px solid var(--border);background:var(--surface-2);padding:5px 2px;border-radius:6px}
+.meetingListDate strong{font-size:18px;line-height:1.05;font-variant-numeric:tabular-nums}
+.meetingListDate small{font-size:10px;color:var(--muted)}
+.meetingListText{min-width:0;display:grid;gap:3px}
+.meetingListText strong{font-size:13px;line-height:1.25;overflow-wrap:anywhere}
+.meetingListText small{font-size:11px;line-height:1.3;color:var(--muted);overflow-wrap:anywhere}
+.meetingListRow>svg{color:var(--primary);flex:none}
+.meetingLoading,.meetingEmpty,.meetingNote,.meetingMethod,.meetingParticipantCount{color:var(--muted);font-size:12px;line-height:1.5;margin:8px 0}
+.meetingNote{padding:9px 11px;border:1px solid var(--border);border-radius:7px;background:var(--surface-2)}
+.meetingDetailNav{margin-bottom:12px}
+.meetingDetailNav>div{display:flex;align-items:center;gap:6px;white-space:nowrap;font-size:12px;color:var(--muted)}
+.meetingDetailHeader{align-items:flex-start;flex-wrap:wrap;margin-bottom:12px}
+.meetingDetailHeader .attendanceEyebrow{line-height:1.45;font-size:12px;letter-spacing:0;text-transform:none}
+.meetingDetailMetrics{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin:10px 0}
+.meetingDetailMetrics>div{border:1px solid var(--border);background:var(--surface-2);border-radius:8px;padding:9px;display:grid;gap:4px;min-width:0}
+.meetingDetailMetrics span{font-size:11px;color:var(--muted)}
+.meetingDetailMetrics strong{font-size:23px;font-variant-numeric:tabular-nums;letter-spacing:-.035em;line-height:1.1}
+.meetingDetailMetrics strong.hadir{color:var(--success)}
+.meetingDetailMetrics strong.izin{color:var(--warning)}
+.meetingDetailMetrics strong.alfa{color:var(--danger)}
+.meetingParticipantFilters{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(120px,.36fr);gap:7px;margin-top:12px}
+.meetingParticipantFilters .input,.meetingParticipantFilters .select{min-height:42px;font-size:13px}
+.meetingParticipantTableWrap{max-width:100%;min-width:0}
+.meetingParticipantTable{width:100%;table-layout:fixed;border-collapse:collapse}
+.meetingParticipantTable th:first-child{width:44%}.meetingParticipantTable th:nth-child(2){width:22%}
+.meetingParticipantTable th,.meetingParticipantTable td{padding:9px 8px;text-align:left;white-space:normal;overflow-wrap:anywhere;vertical-align:top}
+.meetingParticipantTable td:first-child small{display:block;font-size:11px;color:var(--muted);margin-top:3px;line-height:1.3}
+.meetingParticipantTable .attendanceStatusChip{white-space:normal;font-size:11px}
+.meetingResponsiveTable th,.meetingResponsiveTable td{font-variant-numeric:tabular-nums}
+@media(max-width:760px){
+ .meetingNavigator,.meetingDetail{padding:11px!important;border-radius:9px}
+ .meetingNavigatorGrid{grid-template-columns:minmax(0,1fr);gap:10px}
+ .meetingListRows{max-height:none}
+ .meetingCalendarPane{padding:8px}
+ .meetingCalendarDay{min-height:43px}
+ .meetingDetailMetrics{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .meetingDetailHeader h2{font-size:18px}
+ .meetingDetailNav .btn{font-size:11px;min-height:40px;padding:0 8px}
+ .meetingDetailNav>div button{min-width:37px;min-height:40px;padding:0 6px}
+ .meetingDetailNav>div{gap:4px}
+ .meetingParticipantTable thead,.meetingParticipantTable tbody{display:block}
+ .meetingParticipantTable thead tr,.meetingParticipantTable tbody tr{display:grid;grid-template-columns:minmax(0,1fr) 104px;gap:4px;align-items:start}
+ .meetingParticipantTable thead th{width:auto!important}.meetingParticipantTable thead th:nth-child(3){display:none}
+ .meetingParticipantTable tbody tr{border-bottom:1px solid var(--border);padding:7px 0}
+ .meetingParticipantTable td,.meetingParticipantTable th{padding:3px 5px!important;border:0!important}
+ .meetingParticipantTable th:nth-child(2),.meetingParticipantTable td:nth-child(2){text-align:right}
+ .meetingParticipantTable td:nth-child(3){grid-column:1/-1;font-size:11px;color:var(--muted);line-height:1.35}
+ .meetingParticipantTable td:nth-child(3)[data-empty=true]{display:none}
+ .meetingParticipantTable td[colspan]{grid-column:1/-1}
+ .meetingResponsiveTable{display:block;width:100%!important;min-width:0!important}
+ .meetingResponsiveTable thead{display:none}
+ .meetingResponsiveTable tbody{display:grid;gap:7px}
+ .meetingResponsiveTable tr{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px 4px;border:1px solid var(--border);border-radius:8px;padding:9px;min-width:0}
+ .meetingResponsiveTable td{min-width:0!important;padding:0!important;border:0!important;white-space:normal!important;text-align:left!important;overflow-wrap:anywhere}
+ .meetingResponsiveTable td:before{content:attr(data-label);display:block;font-size:10px;color:var(--muted);margin-bottom:1px}
+ .meetingResponsiveTable td:nth-child(1),.meetingResponsiveTable td:nth-child(2){grid-column:span 2}
+ .meetingResponsiveTable td:nth-child(7),.meetingResponsiveTable td:nth-child(8){grid-column:span 2}
+ .meetingResponsiveTable td:last-child .btn{min-height:40px;white-space:normal}
+ .meetingResponsiveTable td[colspan]{grid-column:1/-1}
+}
+@media(max-width:520px){
+ .attendanceRecap .attendanceDetailTabs{margin-bottom:8px;gap:5px;grid-template-columns:repeat(3,minmax(0,1fr))}
+ .attendanceRecap .attendanceDetailTabs button{flex-direction:row;gap:3px;min-height:40px;padding:4px;font-size:11px}
+ .attendanceRecap .attendanceDetailTabs button svg{width:13px;height:13px}
+ .meetingNavigatorHead h2{font-size:16px}
+ .meetingNavigatorHead p{font-size:11px}
+ .meetingNavigatorHead{gap:6px}
+ .meetingViewSwitch{width:100%}.meetingViewSwitch button{flex:1}
+ .meetingCalendarGrid{gap:3px}
+ .meetingCalendarDay{min-height:42px}
+ .meetingParticipantFilters{grid-template-columns:minmax(0,1fr) minmax(111px,.55fr)!important}
+}
+/* Override legacy wide-table minimum; keep actual content inside the viewport. */
+.meetingParticipantTable,.meetingParticipantTableWrap{min-width:0!important;max-width:100%!important}
+.meetingDetailNav>div,.meetingDetailHeader>div{min-width:0}
+.attendanceRoute .attendanceRouteTabs{grid-template-columns:repeat(4,minmax(0,1fr));max-width:700px}
+@media(max-width:760px){
+ .meetingParticipantTable{display:block;table-layout:auto!important}
+ .meetingParticipantTable tbody,.meetingParticipantTable thead{max-width:100%;min-width:0}
+ .meetingParticipantTable tr{width:100%;min-width:0}
+ .meetingParticipantTable td,.meetingParticipantTable th{min-width:0!important}
+ .meetingParticipantTable td:nth-child(2) .attendanceStatusChip{max-width:100%}
+ .meetingNavigator{scroll-margin-top:66px}
+}
