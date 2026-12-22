@@ -66,3 +66,7 @@ html[data-theme] .simHero,html[data-theme] .simHero h1,
 html[data-theme] .loginBrandContent,html[data-theme] .loginBrandContent h2,
 html[data-theme] .homeIntro h1{color:#fff}
 html[data-theme] .loginBrandDescription,html[data-theme] .simHero p{color:#c1cbdd}
+
+/* The mobile drawer uses the normal themed surface, not the dark hero. */
+html[data-theme] .mobileDrawer .brandWordmark strong{color:var(--text)}
+html[data-theme] .mobileDrawer .brandWordmark small{color:var(--muted)}
