@@ -85,13 +85,12 @@ export default function Home(){
   const [month,setMonth]=useState(()=>new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Jakarta'}).slice(0,7));
   const [span,setSpan]=useState<1|3|6>(1);
   const [reload,setReload]=useState(0);
-  const [visitorName,setVisitorName]=useState('');
-  const [visitMessage,setVisitMessage]=useState('');
+  const [publicTotals,setPublicTotals]=useState<Record<string,number>|null>(null);
   useEffect(()=>{
     let alive=true;
     const controller=new AbortController();
     async function load(){
-      setLoading(true);setError('');setData(null);
+      setLoading(true);setError('');setData(null);setPublicTotals(null);
       try{
         const auth=await fetch('/api/auth/me',{cache:'no-store',signal:controller.signal});
         if(!auth.ok)throw new Error('Tidak dapat memeriksa akses pengguna.');
@@ -103,7 +102,7 @@ export default function Home(){
         const result=await response.json();
         if(!response.ok)throw new Error(result.error||'Ringkasan belum dapat dimuat.');
         if(!alive)return;
-        setData(result);setLoggedIn(signed);setCanOperate(signed&&Array.isArray(user.write_scopes)&&user.write_scopes.length>0);
+        if(signed)setData(result);else setPublicTotals(result);setLoggedIn(signed);setCanOperate(signed&&Array.isArray(user.write_scopes)&&user.write_scopes.length>0);
       }catch(e){
         if(!alive)return;
         // Keep the last successful charts visible if a refresh times out.
@@ -131,20 +130,6 @@ export default function Home(){
     })();
     return ()=>{alive=false;controller.abort();};
   },[loggedIn,level,reload]);
-  useEffect(()=>{
-    if(!loggedIn&&data){
-      try{
-        if(!sessionStorage.getItem('aeroo-viewer-visited')){
-          sessionStorage.setItem('aeroo-viewer-visited','1');
-          void fetch('/api/public/visit',{method:'POST',headers:{'content-type':'application/json'},body:'{}'});
-        }
-      }catch{/* Kunjungan opsional, tidak menghalangi dashboard. */}
-    }
-  },[loggedIn,data]);
-  async function identify(){
-    const r=await fetch('/api/public/visit',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({name:visitorName.trim()})});
-    setVisitMessage(r.ok?'Nama kunjungan tercatat.':'Gagal mencatat kunjungan.');
-  }
   const attendance=data?.attendance;
   const rates=attendance?dashboardAttendanceRates(attendance):null;
   const levelName=level?data?.levels?.find(x=>x.id===level)?.name||'Jenjang':'Semua Jenjang';
@@ -152,6 +137,12 @@ export default function Home(){
   const checklist=0;
   const hasActions=Boolean(tasks?.unfinishedAttendance?.length||tasks?.draftJournals?.length||tasks?.overdueDecisions?.length);
   const period=periodName(month,span);
+  if(!loggedIn)return <main className="simDashboard">
+    <div className="simHero"><div><h1>Ringkasan Simpul</h1><p>Angka agregat, tanpa identitas anggota.</p></div><Link href="/login">Masuk Petugas</Link></div>
+    <label>Bulan <input type="month" value={month} onChange={e=>e.target.value&&setMonth(e.target.value)}/></label>
+    <label>Periode <select value={span} onChange={e=>setSpan(Number(e.target.value) as 1|3|6)}><option value="1">1 bulan</option><option value="3">3 bulan</option><option value="6">6 bulan</option></select></label>
+    {loading?<p role="status">Memuat ringkasan…</p>:error?<p role="alert">{error}</p>:publicTotals?<dl>{['pertemuan','hadir','izin','alpa','belum'].map((key,i)=><div key={key}><dt>{['Pertemuan','Hadir','Izin','Alpa','Belum dicatat'][i]}</dt><dd>{number.format(publicTotals[key])}</dd></div>)}</dl>:null}
+  </main>;
   return <div className="simDashboard">
     <div className="simHero">
       <div><span className="simEyebrow"><Activity size={14}/> PUSAT ANALISIS SIMPUL</span><h1>Ringkasan Organisasi</h1><p>Ringkasan bulanan yang mudah dibaca oleh seluruh pengurus.</p></div>
@@ -238,7 +229,7 @@ export default function Home(){
       </div>
         </div>
       </details>
-      {!loggedIn&&<div className="simVisit"><span>Kunjungan publik (opsional)</span><input value={visitorName} onChange={e=>setVisitorName(e.target.value)} maxLength={80} placeholder="Nama pengunjung" aria-label="Nama pengunjung"/><button disabled={!visitorName.trim()} onClick={()=>void identify()}>Catat kunjungan</button>{visitMessage&&<small>{visitMessage}</small>}</div>}
+
     </>:!loading&&<div className="simOfflineState"><AlertCircle size={20}/><strong>Grafik belum bisa dimuat.</strong><p>Data dari database sedang tidak tersedia. Silakan coba lagi, data yang tersimpan tidak berubah.</p><button className="simRetryMini" onClick={()=>setReload(x=>x+1)}>Coba muat lagi</button></div>}
   </div>;
 }

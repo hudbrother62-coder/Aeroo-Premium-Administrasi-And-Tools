@@ -4,7 +4,7 @@ import {jakartaDate} from '@/lib/domain';
 import {useEffect,useState} from 'react';
 import AttendanceRecap from '@/components/AttendanceRecap';
 
-type Summary={month:string;counts:{total:number;caberawit:number;muda_mudi:number;pengurus:number;ibu_ibu:number};attendance:{H:number;I:number;A:number;meetings:number};journals:number;individuals:Array<{id:string;name:string;categories:string[];class_name:string;level_name:string;H:number;I:number;A:number;percentage:number|null;journals:number}>};
+type Summary={month:string;missing_months?:string[];counts:{total:number;caberawit:number;muda_mudi:number;pengurus:number;ibu_ibu:number};attendance:{H:number;I:number;A:number;meetings:number};journals:number;individuals:Array<{id:string;name:string;categories:string[];class_name:string;level_name:string;H:number;I:number;A:number;percentage:number|null;journals:number}>};
 
 export default function RekapPage(){
   const[tab,setTab]=useState<'ringkasan'|'presensi'>('presensi');
@@ -29,13 +29,13 @@ export default function RekapPage(){
   const person=data?.individuals.find(x=>x.id===selected)||data?.individuals[0];
 
   return <>
-    <div className="pageHeader"><h1>Rekap</h1>{tab==='ringkasan'&&role!=='VIEWER'&&<div className="taskLinks">{(["xlsx","docx","pdf"] as const).map(format=><a key={format} className="btn secondary" href={"/api/reports/summary?"+new URLSearchParams({month,span:String(span),format})}>Ekspor {format==="xlsx"?"Excel":format==="docx"?"Word":"PDF"}</a>)}</div>}</div>
+    <div className="pageHeader"><h1>Rekap</h1>{tab==='ringkasan'&&role!=='VIEWER'&&!data?.missing_months?.length&&<div className="taskLinks">{(["xlsx","docx","pdf"] as const).map(format=><a key={format} className="btn secondary" href={"/api/reports/summary?"+new URLSearchParams({month,span:String(span),format})}>Ekspor {format==="xlsx"?"Excel":format==="docx"?"Word":"PDF"}</a>)}</div>}</div>
     <div className="tabBar" role="tablist" aria-label="Jenis rekap"><button type="button" className={tab==='ringkasan'?'tab active':'tab'} role="tab" aria-selected={tab==='ringkasan'} onClick={()=>switchTab('ringkasan')}>Ringkasan Data</button><button type="button" className={tab==='presensi'?'tab active':'tab'} role="tab" aria-selected={tab==='presensi'} onClick={()=>switchTab('presensi')}>Rekap Presensi</button></div>
     {tab==='presensi'?<AttendanceRecap/>:<>
     <div className="toolbar card"><input className="input" type="month" value={month} onChange={e=>setMonth(e.target.value)}/><select className="select" value={span} onChange={e=>setSpan(Number(e.target.value) as 1|6)}><option value={1}>Satu bulan</option><option value={6}>Enam bulan terakhir</option></select><div className="tabBar" style={{margin:0}}><button className={mode==='ALL'?'tab active':'tab'} onClick={()=>setMode('ALL')}>Keseluruhan</button><button className={mode==='PERSON'?'tab active':'tab'} onClick={()=>setMode('PERSON')}>1 Individu</button></div></div>
-    {error&&<div className="notice error section">{error}</div>}
+    {error&&<div className="notice error section">{error}</div>}{!!data?.missing_months?.length&&<div className="notice">Presensi belum lengkap untuk {data.missing_months.join(", ")}. Angka hanya mencakup periode yang berhasil dimuat. Ekspor ditahan.</div>}
     {mode==='ALL'&&data&&<>
-      <div className="metricGrid section">
+      <p className="itemMeta">Total menghitung anggota aktif yang terlihat oleh akun ini, satu kali per anggota. Program dapat bertumpuk; peserta tanpa jenjang tidak masuk hitungan per jenjang.</p><div className="metricGrid section">
         <div className="metricCard"><span>Total database</span><strong>{data.counts.total}</strong></div>
         <div className="metricCard"><span>Caberawit</span><strong>{data.counts.caberawit}</strong></div>
         <div className="metricCard"><span>Muda-Mudi</span><strong>{data.counts.muda_mudi}</strong></div>

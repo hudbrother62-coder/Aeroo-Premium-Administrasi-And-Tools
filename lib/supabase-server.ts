@@ -2,9 +2,8 @@ import 'server-only';
 import { cookies } from 'next/headers';
 import { createClient } from '@supabase/supabase-js';
 
-export const AEROO_SUPABASE_URL = 'https://hzbsdzlhjmfgtexmhccv.supabase.co';
-export const AEROO_SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_rfEbE2jbGBvG5GbE3wTm7w_FxzAfZVm';
-export const AEROO_SESSION_COOKIE = 'aeroo_session';
+import {AEROO_SESSION_COOKIE,AEROO_SUPABASE_URL,AEROO_SUPABASE_PUBLISHABLE_KEY} from './supabase-config';
+export {AEROO_SESSION_COOKIE,AEROO_SUPABASE_URL,AEROO_SUPABASE_PUBLISHABLE_KEY} from './supabase-config';
 
 export function publicDb() {
   return createClient(AEROO_SUPABASE_URL, AEROO_SUPABASE_PUBLISHABLE_KEY, {

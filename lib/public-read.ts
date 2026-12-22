@@ -85,17 +85,20 @@ export async function dataSummary(req:NextRequest){
  const s=await db();
  // Reuse the same bounded, permission-checked source as the live attendance recap.
  // Do not retrieve every historical attendance record (which can be truncated by PostgREST).
- const [people,journals,recapMonths]=await Promise.all([
-   readRows('members'),readRows('journals'),
-   Promise.all(monthRange.map(async m=>{
-     const {data,error}=await s.rpc('attendance_recap_scoped',{
-       p_month:m,p_audience:null,p_level_id:null,p_class_id:null,p_event_id:null
-     });
-     if(error)throw Error('Rekap '+m+' tidak dapat dimuat: '+error.message);
-     if(!data?.summary||!Array.isArray(data?.individuals))throw Error('Rekap '+m+' belum tersedia.');
-     return data;
-   }))
- ]);
+ const role=await s.rpc('current_app_role');
+ if(role.error||!['ADMIN','DEWAN_GURU','KELOMPOK'].includes(role.data))throw Error('Ringkasan rinci hanya untuk petugas.');
+ const [people,journals]=await Promise.all([readRows('members'),readRows('journals')]);
+ const recapMonths:any[]=[],missingMonths:string[]=[];
+ // The six-month option must not launch six concurrent expensive queries.
+ for(let index=0;index<monthRange.length;index+=2){
+   await Promise.all(monthRange.slice(index,index+2).map(async m=>{
+     try{
+       const {data,error}=await s.rpc('attendance_recap_scoped',{p_month:m,p_audience:null,p_level_id:null,p_class_id:null,p_event_id:null}).abortSignal(AbortSignal.timeout(7000));
+       if(error||!data?.summary||!Array.isArray(data.individuals))missingMonths.push(m);
+       else recapMonths.push(data);
+     }catch{missingMonths.push(m)}
+   }));
+ }
  const map=new Map<string,any>();
  for(const p of people)map.set(p.id,{
    id:p.id,name:p.name,class_name:p.classes?.name||'',level_name:p.levels?.name||'',
@@ -119,7 +122,7 @@ export async function dataSummary(req:NextRequest){
  const has=(p:any,slug:string)=>p.member_categories?.some((c:any)=>c.categories?.slug===slug);
  const individuals=[...map.values()].map(p=>({...p,percentage:p.H+p.I+p.A?Math.round(p.H/(p.H+p.I+p.A)*1000)/10:null}));
  return {
-   month,span,
+   month,span,missing_months:missingMonths.sort(),
    counts:{total:people.length,caberawit:people.filter(p=>has(p,'caberawit')).length,
      muda_mudi:people.filter(p=>has(p,'muda-mudi')).length,
      ibu_ibu:people.filter(p=>has(p,'ibu-ibu')).length,

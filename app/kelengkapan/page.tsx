@@ -4,6 +4,7 @@ import Link from 'next/link';
 import {useCallback,useEffect,useMemo,useState} from 'react';
 import {AlertCircle,ArrowRight,BookOpen,CheckCircle2,ClipboardCheck,FileWarning,FileText,RefreshCw,Search,Target,Users,Upload,CalendarCheck2} from 'lucide-react';
 import './kelengkapan.css';
+import {runCompletenessChecks} from '@/lib/completeness-queue';
 
 type Key='members'|'attendance'|'journals'|'documentation'|'targets'|'followups'|'imports';
 type Issue={id:string;title:string;detail:string;href:string};
@@ -43,7 +44,8 @@ export default function CompletenessPage(){
   },[]);
   useEffect(()=>{
     const controller=new AbortController();
-    for(const key of keys)void loadOne(key,controller.signal);
+    setStates(old=>Object.fromEntries(keys.map(key=>[key,{...old[key],loading:true,error:''}])) as typeof old);
+    void runCompletenessChecks(keys,controller.signal,(key,signal)=>loadOne(key,signal));
     return()=>controller.abort();
   },[loadOne,refresh]);
   const pending=keys.filter(k=>states[k].loading).length;

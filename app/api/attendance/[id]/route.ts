@@ -13,11 +13,10 @@ export async function GET(req:NextRequest,{params}:{params:Promise<{id:string}>}
   const {data,error}=await s.from('attendance_events').select('*,attendance_records(*,attendance_changes(*))').eq('id',id).single();
   if(error)return NextResponse.json({error:error.message},{status:404});
 
-  let records=data.attendance_records||[];
+  const records=data.attendance_records||[];
   const today=new Date(Date.now()+7*60*60*1000).toISOString().slice(0,10);
   // Past sessions may predate the original member import (6-7 October 2026).
-  // Repair EMPTY routine rosters only; existing marked snapshots are immutable here.
-  // Today's sessions retain the existing current-roster synchronization behavior.
+  // GET only suggests a redirect to the existing historical event. Never changes its roster.
   if(data.audience==='CABERAWIT'&&data.class_id&&!data.agenda_id){
     const {data:canWrite,error:scopeError}=await s.rpc('can_write_scoped_audience',{p_audience:data.audience,p_class_id:data.class_id});
     const {data:writePermission,error:writeError}=await s.rpc('has_app_permission',{p_permission:'attendance.write'});
@@ -39,26 +38,7 @@ export async function GET(req:NextRequest,{params}:{params:Promise<{id:string}>}
           if(canEdit)return NextResponse.json({...data,attendance_records:records,redirect_event_id:existing.id});
         }
       }
-      if(data.event_date>=today){
-        const {data:memberIds,error:syncError}=await s.rpc('sync_caberawit_attendance_roster',{p_event_id:id});
-        if(syncError)return NextResponse.json({error:syncError.message},{status:400});
-        if(Array.isArray(memberIds)){
-          const {data:currentRecords,error:recordsError}=await s.from('attendance_records')
-            .select('*,attendance_changes(*)').eq('event_id',id);
-          if(recordsError)return NextResponse.json({error:recordsError.message},{status:400});
-          const currentMembers=new Set<string>(memberIds);
-          records=(currentRecords||[]).filter((r:any)=>r.member_id&&currentMembers.has(r.member_id));
-        }
-      }else if(records.length===0&&data.event_date>='2026-10-01'){
-        const {data:restored,error:restoreError}=await s.rpc('simpul_restore_empty_caberawit_roster',{p_event_id:id});
-        if(restoreError)return NextResponse.json({error:restoreError.message},{status:400});
-        if(Number(restored)>0){
-          const {data:restoredRecords,error:recordsError}=await s.from('attendance_records')
-            .select('*,attendance_changes(*)').eq('event_id',id);
-          if(recordsError)return NextResponse.json({error:recordsError.message},{status:400});
-          records=restoredRecords||[];
-        }
-      }
+
     }
   }
 
@@ -73,4 +53,31 @@ export async function GET(req:NextRequest,{params}:{params:Promise<{id:string}>}
 }
 export async function PATCH(req:NextRequest,{params}:{params:Promise<{id:string}>}){
  try{const {id}=await params;const b=await req.json();if(!b.participant_key||!Number.isInteger(b.revision)||b.revision<0||![null,'H','I','A'].includes(b.status)||typeof b.notes!=='string'||b.notes.length>2000)return NextResponse.json({error:'Perubahan peserta tidak valid.'},{status:400});const s=await db();const {data:canEdit,error:permissionError}=await s.rpc('has_app_permission',{p_permission:'attendance.write'});if(permissionError||!canEdit)return NextResponse.json({error:'Akun tidak memiliki izin koreksi presensi.'},{status:403});const {data,error}=await s.rpc('save_attendance_record',{p_event_id:id,p_participant_key:b.participant_key,p_revision:b.revision,p_status:b.status,p_notes:b.notes});return error?NextResponse.json({error:error.message},{status:400}):NextResponse.json(data,{status:data?.conflict?409:200});}catch(e){return NextResponse.json({error:e instanceof Error?e.message:'Gagal menyimpan presensi.'},{status:400})}
+}
+
+
+// Staff must explicitly request an additive roster sync; GET never writes.
+export async function POST(req:NextRequest,{params}:{params:Promise<{id:string}>}){
+ try{
+  const {id}=await params;
+  const body=await req.json();
+  if(body?.action!=='sync_roster')return NextResponse.json({error:'Aksi tidak dikenal.'},{status:400});
+  const s=await db();
+  const {error:roleError,data:role}=await s.rpc('current_app_role');
+  if(roleError)return NextResponse.json({error:'Akses belum bisa diperiksa.'},{status:503});
+  if(!role)return NextResponse.json({error:'Login diperlukan.'},{status:401});
+  if(role==='VIEWER')return NextResponse.json({error:'Aksi khusus petugas.'},{status:403});
+  const [permission,scope]=await Promise.all([s.rpc('has_app_permission',{p_permission:'attendance.write'}),s.rpc('can_write_event',{p_event_id:id})]);
+  if(permission.error||scope.error)return NextResponse.json({error:'Izin belum bisa diperiksa.'},{status:503});
+  if(permission.data!==true||scope.data!==true)return NextResponse.json({error:'Tidak memiliki izin pada kegiatan ini.'},{status:403});
+  const {data:event,error}=await s.from('attendance_events').select('id,audience,agenda_id,class_id,event_date,state').eq('id',id).single();
+  if(error||!event)return NextResponse.json({error:'Kegiatan tidak ditemukan.'},{status:404});
+  if(event.audience!=='CABERAWIT'||!event.class_id||event.agenda_id||event.state!=='ONGOING')return NextResponse.json({error:'Sinkronisasi hanya untuk daftar Caberawit rutin yang sedang berjalan.'},{status:409});
+  const today=new Date(Date.now()+7*60*60*1000).toISOString().slice(0,10);
+  // Both existing RPCs insert missing rows only (ON CONFLICT DO NOTHING); the row INSERT audit trigger records every addition.
+  const rpc=event.event_date<today?'simpul_restore_empty_caberawit_roster':'sync_caberawit_attendance_roster';
+  const {error:syncError}=await s.rpc(rpc,{p_event_id:id});
+  if(syncError)return NextResponse.json({error:'Sinkronisasi tidak berhasil.'},{status:409});
+  return NextResponse.json({ok:true},{headers:{'Cache-Control':'private, no-store'}});
+ }catch{return NextResponse.json({error:'Permintaan sinkronisasi tidak valid.'},{status:400});}
 }

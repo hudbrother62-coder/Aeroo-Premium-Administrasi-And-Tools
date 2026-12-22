@@ -1,7 +1,6 @@
 import {NextRequest,NextResponse} from 'next/server';
 import {db} from '@/lib/supabase-server';
 import {learningReportExport} from '@/lib/learning-report-export';
-import {analyzeJson} from '@/lib/gemini';
 import {appendReportDetails,replaceReportXml,validateOfficeTemplate,defaultPresentation} from '@/lib/report-template';
 import {reportMemberships,reportTargets,snapshotPlacements} from '@/lib/report-scope';
 import {latestProgressRows,validDate,summarizeProgress} from '@/lib/domain';
@@ -13,11 +12,11 @@ const cell=(text:string)=>new TableCell({children:[new Paragraph(text)]});
 
 export async function POST(req:NextRequest){
   try{
-    const b=await req.json();const classId=String(b.class_id??''),from=String(b.period_start??''),to=String(b.period_end??''),format=String(b.format??'docx');
+    const b=await req.json();if(b.ai_note)return NextResponse.json({error:'Catatan otomatis dinonaktifkan. Gunakan catatan manual.'},{status:400});const classId=String(b.class_id??''),from=String(b.period_start??''),to=String(b.period_end??''),format=String(b.format??'docx');
     if(!classId||!validDate(from)||!validDate(to)||from>to||!['docx','pptx','pdf','xlsx'].includes(format))return NextResponse.json({error:'Kelas, periode, atau format tidak valid.'},{status:400});
-    const s=await db();const {data:role}=await s.rpc('current_app_role');if(!['ADMIN','DEWAN_GURU'].includes(role??''))return NextResponse.json({error:'Cetak laporan memerlukan akses pengelola.'},{status:403});const [klass,memberResult,att]=await Promise.all([
+    const s=await db();const {data:role}=await s.rpc('current_app_role');if(!['ADMIN','DEWAN_GURU'].includes(role??''))return NextResponse.json({error:'Cetak laporan memerlukan akses pengelola.'},{status:403});const {data:scope,error:scopeError}=await s.rpc('can_read_scoped_audience',{p_audience:'CABERAWIT',p_class_id:classId});if(scopeError)return NextResponse.json({error:'Izin laporan belum dapat diperiksa.'},{status:503});if(!scope)return NextResponse.json({error:'Kelas di luar lingkup akses.'},{status:403});const [klass,memberResult,att]=await Promise.all([
       s.from('classes').select('id,name,audience').eq('id',classId).single(),
-      s.from('members').select('id,name,member_memberships(*,categories(slug),classes(name),levels(name))'),
+      s.from('members').select('id,name,member_memberships!inner(*,categories(slug),classes(name),levels(name))').eq('member_memberships.class_id',classId),
       s.from('attendance_records').select('event_id,member_id,participant_key,member_name_snapshot,status,class_id_snapshot,level_id_snapshot,class_name_snapshot,level_name_snapshot,attendance_events!inner(event_date,audience,state)').eq('class_id_snapshot',classId).eq('attendance_events.audience','CABERAWIT').neq('attendance_events.state','CANCELLED').gte('attendance_events.event_date',from).lte('attendance_events.event_date',to)
     ]);
     if(klass.error||memberResult.error||att.error)throw klass.error||memberResult.error||att.error;
@@ -36,7 +35,6 @@ export async function POST(req:NextRequest){
     const pct=H+I+A?Math.round(H/(H+I+A)*100):null;
     const assessed=perMember.filter(p=>p.progress!==null);const avg=assessed.length?Math.round(assessed.reduce((sum,p)=>sum+(p.progress??0),0)/assessed.length):null;
     let note=String(b.note??'').slice(0,1500)||'Ringkasan perkembangan disusun dari data jurnal individu.';
-    if(b.ai_note){const ai=await analyzeJson<{note:string}>('Tulis satu paragraf laporan kelas yang faktual. Jangan mengarang pencapaian, diagnosis, atau saran klinis. Kembalikan JSON {"note":"..."}. Petunjuk tambahan: '+String(b.ai_instruction??'').slice(0,500),{class_name:klass.data.name,period:{from,to},attendance:{H,I,A},individuals:perMember,notes:pr.slice(0,30).map(p=>p.progress_note)});if(!ai?.note)return NextResponse.json({error:'Catatan otomatis belum tersedia. Coba tanpa catatan otomatis.'},{status:503});note=String(ai.note).slice(0,2000)}
     const vals:Record<string,string>={KELAS:klass.data.name,PERIODE:`${from} s.d. ${to}`,JUMLAH:String(members.length),HADIR:String(H),IZIN:String(I),ALFA:String(A),KEHADIRAN:pct===null?'Belum dicatat':`${pct}%`,PROGRES:avg===null?'Belum dinilai':`${avg}%`,CATATAN:note,NAMA:klass.data.name,JENJANG:'Jabirawit'};
     if(b.preview)return NextResponse.json({title:'Laporan Kelas Caberawit',values:vals,individuals:perMember});
     if(format==='pdf'||format==='xlsx'){

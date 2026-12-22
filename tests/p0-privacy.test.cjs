@@ -1,0 +1,3 @@
+const test=require('node:test'),a=require('node:assert/strict');
+test('public path boundary and staff session roles',async()=>{const {isStaff,isPublic}=await import('../lib/privacy-policy.mjs');for(const p of ['/laporan','/api/attendance/export','/api/members/spreadsheet','/api/public/something','/database','/api/targets/catalog'])a.equal(isPublic('GET',p),false,p);a.equal(isPublic('POST','/api/public/visit'),false);a.equal(isPublic('POST','/api/attendance'),false);a.equal(isPublic('GET','/api/public/recap'),true);a.equal(isPublic('HEAD','/api/public/recap'),true);for(const r of ['VIEWER',null,{},'staff'])a.equal(isStaff(r),false);for(const r of ['ADMIN','DEWAN_GURU','KELOMPOK'])a.equal(isStaff(r),true);});
+

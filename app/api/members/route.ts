@@ -43,8 +43,9 @@ export async function GET(req:NextRequest){
 
 
   const office=req.nextUrl.searchParams.get('office');
-  if(segment==='KELOMPOK')rows=rows.filter((p:any)=>!p.member_memberships?.some((m:any)=>effectiveMembership(m)&&m.categories?.slug==='caberawit'));
-  if(slug||classId||levelId||office)rows=rows.filter((p:any)=>p.member_memberships?.some((m:any)=>effectiveMembership(m)&&(!slug||m.categories?.slug===slug)&&(!classId||m.class_id===classId)&&(!levelId||m.level_id===levelId)&&(!office||[m.office,m.section].some(v=>v?.toLowerCase().includes(office.toLowerCase())))));
+  const placementMatches=(m:any)=>status==='INACTIVE'||effectiveMembership(m);
+  if(segment==='KELOMPOK')rows=rows.filter((p:any)=>!p.member_memberships?.some((m:any)=>placementMatches(m)&&m.categories?.slug==='caberawit'));
+  if(slug||classId||levelId||office)rows=rows.filter((p:any)=>p.member_memberships?.some((m:any)=>placementMatches(m)&&(!slug||m.categories?.slug===slug)&&(!classId||m.class_id===classId)&&(!levelId||m.level_id===levelId)&&(!office||[m.office,m.section].some(v=>v?.toLowerCase().includes(office.toLowerCase())))));
   const body=mode==='names'?rows.map((p:any)=>({id:p.id,name:p.name,status:p.status})):rows.map((p:any)=>projectMember(p));
   return NextResponse.json(body,{headers:{'Cache-Control':'private, max-age=10, stale-while-revalidate=30'}});
 }

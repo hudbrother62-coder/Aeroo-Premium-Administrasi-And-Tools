@@ -1,10 +1,28 @@
 import {NextRequest,NextResponse} from 'next/server';
-const publicPages=new Set(['/','/login','/database','/presensi','/presensi/riwayat','/presensi/rekap','/jurnal','/target','/agenda','/agenda/kalender','/rekap','/laporan']);
-const publicReads=new Set(['/api/members','/api/classes','/api/categories','/api/levels','/api/activity-types','/api/attendance','/api/attendance/recap','/api/journals','/api/agenda','/api/targets','/api/targets/import','/api/targets/catalog','/api/targets/overview','/api/summary','/api/report-templates','/api/members/spreadsheet']);
-export function middleware(req:NextRequest){const p=req.nextUrl.pathname;
- if(!['GET','HEAD','OPTIONS'].includes(req.method)){const origin=req.headers.get('origin');if(origin&&origin!==req.nextUrl.origin)return NextResponse.json({error:'Asal permintaan tidak sesuai.'},{status:403})}
- if(p.startsWith('/_next')||/\.(webp|png|jpg|svg|ico)$/.test(p)||publicPages.has(p)||p.startsWith('/api/public/')||p.startsWith('/api/auth/'))return NextResponse.next();
- if(req.method==='GET'&&publicReads.has(p))return NextResponse.next();
- if(!req.cookies.get('aeroo_session')?.value){if(p.startsWith('/api/'))return NextResponse.json({error:'Login diperlukan untuk perubahan.'},{status:401});const url=req.nextUrl.clone();url.pathname='/login';url.search='';return NextResponse.redirect(url)}return NextResponse.next();
+import {AEROO_SESSION_COOKIE,AEROO_SUPABASE_URL,AEROO_SUPABASE_PUBLISHABLE_KEY} from './lib/supabase-config';
+import {isPublic,isStaff} from './lib/privacy-policy.mjs';
+const noStore={'Cache-Control':'private, no-store'};
+export async function middleware(req:NextRequest){
+ const p=req.nextUrl.pathname, method=req.method;
+ if(!['GET','HEAD','OPTIONS'].includes(method)){
+  const origin=req.headers.get('origin');
+  if(origin&&origin!==req.nextUrl.origin)return NextResponse.json({error:'Asal permintaan tidak sesuai.'},{status:403,headers:noStore});
+ }
+ if(isPublic(method,p)||p==='/simpul-logo.webp')return NextResponse.next();
+ const token=req.cookies.get(AEROO_SESSION_COOKIE)?.value;
+ let role:unknown=null;
+ if(token){
+  try{
+   const result=await fetch(AEROO_SUPABASE_URL+'/rest/v1/rpc/current_app_role',{method:'POST',headers:{apikey:AEROO_SUPABASE_PUBLISHABLE_KEY,'x-aeroo-session':token,'content-type':'application/json'},body:'{}',cache:'no-store',signal:AbortSignal.timeout(5000)});
+   if(!result.ok)throw new Error('Role service unavailable');
+   role=await result.json();
+  }catch{return NextResponse.json({error:'Akses belum bisa diperiksa.'},{status:503,headers:noStore});}
+ }
+ if(!isStaff(role)){
+  if(p.startsWith('/api/'))return NextResponse.json({error:'Data rinci hanya untuk petugas.'},{status:role?403:401,headers:noStore});
+  const url=req.nextUrl.clone();url.pathname=role?'/':'/login';url.search='';
+  return NextResponse.redirect(url,{headers:noStore});
+ }
+ return NextResponse.next({headers:noStore});
 }
-export const config={matcher:['/((?!_next/static|_next/image|robots.txt|sitemap.xml).*)']};
+export const config={matcher:['/((?!_next/static|_next/image|robots.txt|sitemap.xml|favicon.ico).*)']};

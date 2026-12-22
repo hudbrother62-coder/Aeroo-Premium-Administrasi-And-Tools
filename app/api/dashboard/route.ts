@@ -1,5 +1,4 @@
 import {NextRequest,NextResponse} from 'next/server';
-import {publicDashboard} from '@/lib/public-read';
 import {db} from '@/lib/supabase-server';
 import {jakartaDate} from '@/lib/domain';
 import {buildDashboardAnalytics,isValidDashboardMonth} from '@/lib/dashboard-analytics';
@@ -18,7 +17,7 @@ export async function GET(req:NextRequest){
     const {data:role,error:roleError}=await s.rpc('current_app_role');
     if(roleError)throw roleError;
     if(!role||role==='VIEWER')
-      return NextResponse.json(await publicDashboard(req),{headers:{'Cache-Control':'private, no-store'}});
+      return NextResponse.json({error:'Data rinci hanya untuk petugas.'},{status:role?403:401,headers:{'Cache-Control':'private, no-store'}});
     // All heavy scans are performed once in the bounded, permission-aware SQL snapshot.
     // Tasks are deliberately fetched from a separate route so their failure is nonfatal.
     const {data,error}=await s.rpc('dashboard_scope_snapshot_v1',{p_month:month,p_span:span});
