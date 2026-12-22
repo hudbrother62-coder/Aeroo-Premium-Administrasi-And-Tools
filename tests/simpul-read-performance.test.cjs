@@ -24,3 +24,10 @@ test('fast journal dashboard projection stays separate from detail and printable
  assert.match(page,/mode=summary&month=/);assert.match(api,/journal_progress\(member_id,participant_key,target_id,progress_value\)/);
  assert.match(api,/journal_progress\(id,member_id,target_id,progress_value,progress_note,assessment,follow_up,learning_targets\(title\)\)/);
 });
+test('member directory is paginated for rendering without truncating selection or class totals',()=>{
+ const p=src('app/database/page.tsx');
+ assert.match(p,/pageSize=30/);assert.match(p,/visibleData=data.slice\(offset,offset\+pageSize\)/);
+ assert.equal((p.match(/visibleData\.map/g)||[]).length,2);
+ assert.match(p,/data.map\(x=>x.id\)/);assert.match(p,/useSimpulSession\(\)/);
+ assert.doesNotMatch(p,/fetch\('\/api\/auth\/me'/);
+});
