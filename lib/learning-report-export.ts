@@ -11,6 +11,7 @@ type LearningReport={
   details:Row[];
   individuals?:Row[];
   filename:string;
+  summaryOnly?:boolean;
 };
 function asText(value:unknown){return value===null||value===undefined?'':String(value);}
 function sheet(rows:Row[],headers:string[]){
@@ -30,7 +31,7 @@ export async function learningReportExport(report:LearningReport,format:'pdf'|'x
     const wb=XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb,sheet(summary,['Indikator','Nilai']),'Ringkasan');
     if(report.individuals)XLSX.utils.book_append_sheet(wb,sheet(report.individuals,['Nama','Hadir','Izin','Alfa','Kehadiran','Progres']),'Individu');
-    XLSX.utils.book_append_sheet(wb,sheet(report.details,['Nama','Target','Nilai','Catatan']),'Detail Target');
+    if(!report.summaryOnly)XLSX.utils.book_append_sheet(wb,sheet(report.details,['Nama','Target','Nilai','Catatan']),'Detail Target');
     return new Response((await styledTableWorkbook(wb)) as BodyInit,{
       headers:{...headers,'Content-Type':'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}});
   }
@@ -42,8 +43,7 @@ export async function learningReportExport(report:LearningReport,format:'pdf'|'x
   function page(){pdf.addPage();y=20;}
   function line(text:string,size=10){
     pdf.setFontSize(size);
-    const normalized=text.replace(/[\u0000-\u001f]/g,' ').replace(/[\u2013\u2014]/g,'-');
-    const lines=pdf.splitTextToSize(normalized,w-2*margin);
+    const lines=text.split(/\r\n|\r|\n/).flatMap(part=>pdf.splitTextToSize(part.replace(/[\u0000-\u001f]/g,' '),w-2*margin));
     for(const part of lines){if(y>h-18)page();pdf.text(part,margin,y);y+=size>=14?8:5.3;}
   }
   function section(title:string){if(y>h-40)page();y+=3;line(title,13);y+=2;}
@@ -58,8 +58,8 @@ export async function learningReportExport(report:LearningReport,format:'pdf'|'x
       y+=3;
     }
   }
-  section('Detail target dan catatan');
-  if(!report.details.length)line('Belum ada rincian target.');
+  if(!report.summaryOnly)section('Detail target dan catatan');
+  if(!report.summaryOnly&&!report.details.length)line('Belum ada rincian target.');
   for(const [i,row] of report.details.entries()){
     line((i+1)+'. '+Object.entries(row).map(([k,v])=>k+': '+asText(v)).join(' | '),9);
     y+=2;

@@ -34,17 +34,21 @@ test('musyawarah captures proposal decision and notes separately',()=>{
     for(const heading of ['Usulan','Keputusan','Catatan'])assert.match(source,new RegExp('>'+heading+'<'),path+' missing '+heading);
     assert.match(source,/meeting_minutes:/);
   }
-  assert.match(simple,/summary:isMeeting\?proposal\.trim\(\)\|\|null/);
+  assert.match(simple,/summary:summary\.trim\(\)\|\|null/);
+  assert.match(simple,/proposal:isMeeting\?proposal\.trim\(\)/);
   assert.match(simple,/decisions:isMeeting\?decisions\.trim\(\)\|\|null/);
-  assert.match(simple,/notes:isMeeting\?meetingNotes\.trim\(\)\|\|null/);
-  assert.match(detailed,/summary:isMeetingJournal\?governance\.proposal\|\|null/);
+  assert.match(simple,/notes:\(isMeeting\?meetingNotes:generalNotes\)\.trim\(\)\|\|null/);
+  assert.match(detailed,/summary:form\.summary\|\|null/);
+  assert.doesNotMatch(detailed,/summary:isMeetingJournal\?governance\.proposal/);
 });
 
 test('meeting journal is readable from history without learning-target AI',()=>{
-  assert.match(simple,/if\(!isMeeting\)await analyze\(result\.id\)/);
+  assert.match(simple,/if\(!isMeeting\)await analyze\(saved\.id\)/);
   assert.match(result,/\{!isMeeting&&<div className="fj-ai">/);
-  assert.match(result,/journal\.decisions/);
-  assert.match(result,/journal\.notes/);
+  assert.match(result,/JournalPrintPreview journalId=/);
+  const projection=fs.readFileSync('lib/journal-report.ts','utf8');
+  assert.match(projection,/j\.decisions/);
+  assert.match(projection,/j\.notes/);
   assert.match(history,/!isNotulensi\(j\)/);
   assert.match(history,/import \{isNotulensi\}/);
 });

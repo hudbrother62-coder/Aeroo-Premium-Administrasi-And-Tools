@@ -61,7 +61,7 @@ test('journal writing remains independent of a newly created attendance record',
   assert.match(journal,/session_key\?\.startsWith\('archive:'\)/);
   assert.match(journal,/progress:\[\],revision:0,state:'COMPLETED'/);
   assert.match(journal,/fetch\('\/api\/journals',\{method:'POST'/);
-  assert.match(journal,/if\(!isMeeting\)await analyze\(result\.id\)/);
+  assert.match(journal,/if\(!isMeeting\)await analyze\(saved\.id\)/);
 });
 
 test('changed entry and attendance routes remain syntactically valid TypeScript',()=>{
