@@ -1,17 +1,13 @@
 import {NextRequest,NextResponse} from 'next/server';
 import {db} from '@/lib/supabase-server';
-import {publicRows} from '@/lib/public-read';
 
 export async function GET(req:NextRequest,{params}:{params:Promise<{id:string}>}){
  try{
   const {id}=await params;const s=await db();
-  const {data:role}=await s.rpc('current_app_role');
-  if(!role||role==='VIEWER'){
-    const event=(await publicRows('attendance')).find(e=>e.id===id);
-    return event?NextResponse.json(event):NextResponse.json({error:'Pertemuan tidak ditemukan.'},{status:404});
-  }
-  const {data,error}=await s.from('attendance_events').select('*,attendance_records(*,attendance_changes(*))').eq('id',id).single();
-  if(error)return NextResponse.json({error:error.message},{status:404});
+  if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id))return NextResponse.json({error:'Pertemuan tidak ditemukan.'},{status:404});
+  const {data,error}=await s.rpc('simpul_attendance_detail_v2',{p_event_id:id});
+  if(error)return NextResponse.json({error:error.code==='42501'?'Detail presensi khusus petugas.':error.code==='57014'?'Daftar peserta belum selesai dimuat. Silakan coba lagi.':'Daftar peserta belum dapat dimuat.'},{status:error.code==='42501'?403:503});
+  if(!data)return NextResponse.json({error:'Pertemuan tidak ditemukan.'},{status:404});
 
   const records=data.attendance_records||[];
   const today=new Date(Date.now()+7*60*60*1000).toISOString().slice(0,10);
@@ -42,13 +38,7 @@ export async function GET(req:NextRequest,{params}:{params:Promise<{id:string}>}
     }
   }
 
-  if(data.audience!=='KELOMPOK')return NextResponse.json({...data,attendance_records:records});
-  const ids=records.map((r:any)=>r.member_id||r.participant_key).filter(Boolean);
-  const people=ids.length?await s.from('members').select('id,gender').in('id',ids):{data:[]};
-  const genders=new Map((people.data||[]).map((m:any)=>[m.id,m.gender]));
-  return NextResponse.json({...data,attendance_records:records.map((r:any)=>({
-    ...r,gender:genders.get(r.member_id||r.participant_key)||null
-  }))});
+  return NextResponse.json({...data,attendance_records:records},{headers:{'Cache-Control':'private, no-store'}});
  }catch(e){return NextResponse.json({error:e instanceof Error?e.message:'Gagal memuat pertemuan.'},{status:400})}
 }
 export async function PATCH(req:NextRequest,{params}:{params:Promise<{id:string}>}){
