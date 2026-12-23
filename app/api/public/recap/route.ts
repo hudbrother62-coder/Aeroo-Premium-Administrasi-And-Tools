@@ -4,6 +4,12 @@ import {jakartaDate} from '@/lib/domain';
 import {isValidDashboardMonth} from '@/lib/dashboard-analytics';
 const noStore={'Cache-Control':'private, no-store'};
 export async function GET(req:NextRequest){
+ // Only aggregate all-level totals are public. Do not silently ignore filters.
+ const params=req.nextUrl.searchParams;
+ for(const key of params.keys())if(!['month','span'].includes(key))
+   return NextResponse.json({error:key==='level_id'?'Filter jenjang hanya tersedia bagi petugas.':'Filter ringkasan tidak didukung.'},{status:400,headers:noStore});
+ if(params.getAll('month').length>1||params.getAll('span').length>1)
+   return NextResponse.json({error:'Filter ringkasan ganda tidak valid.'},{status:400,headers:noStore});
  const month=req.nextUrl.searchParams.get('month')||jakartaDate().slice(0,7);
  const span=Number(req.nextUrl.searchParams.get('span')||1);
  if(!isValidDashboardMonth(month)||![1,3,6].includes(span))return NextResponse.json({error:'Filter ringkasan tidak valid.'},{status:400,headers:noStore});

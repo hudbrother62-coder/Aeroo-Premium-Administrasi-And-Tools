@@ -75,3 +75,15 @@ test('weekly and multi-month trends use the same inferred placement as the selec
     assert.equal(result.trend.reduce((n,b)=>n+b.present,0),1);
   }
 });
+
+test('future Jakarta-date presences never enter running totals or trend',()=>{
+ const today=domain.jakartaDate(),month=today.slice(0,7);
+ // A far future month must never count, even if records are already filled.
+ const future='2099-12-01';
+ const event={id:'future',event_date:future,state:'COMPLETED',attendance_records:[{status:'H'},{status:'A'},{status:null}]};
+ const result=analytics.buildDashboardAnalytics({people:[],events:[event],journals:[],levels:[],month:future.slice(0,7),span:1});
+ assert.equal(result.attendance.meetings,0);assert.equal(result.attendance.total,0);assert.equal(result.attendance.pending,0);
+ assert.equal(result.trend.reduce((n,b)=>n+b.meetings,0),0);
+ const current=analytics.buildDashboardAnalytics({people:[],events:[{...event,event_date:today}],journals:[],levels:[],month,span:1});
+ assert.equal(current.attendance.meetings,1);assert.equal(current.attendance.total,2);assert.equal(current.attendance.pending,1);
+});

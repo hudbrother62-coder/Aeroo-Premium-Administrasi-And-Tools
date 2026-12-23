@@ -1,4 +1,4 @@
-import {effectiveMembership} from './domain';
+import {effectiveMembership,jakartaDate} from './domain';
 
 type Row=Record<string,any>;
 export type DashboardLevel={id:string;name:string;count:number;present:number;total:number;percentage:number|null};
@@ -84,7 +84,8 @@ export function buildDashboardAnalytics(input:{
   if(selectedLevel&&!levels.some(l=>l.id===selectedLevel))throw new Error('Jenjang tidak ditemukan.');
   const months=previousMonths(month,span),first=months[0];
   const availableEvents=events.filter(e=>e.state!=='CANCELLED');
-  const periodEvents=availableEvents.filter(e=>e.event_date?.slice(0,7)>=first&&e.event_date?.slice(0,7)<=month);
+  const today=jakartaDate();
+  const periodEvents=availableEvents.filter(e=>e.event_date?.slice(0,7)>=first&&e.event_date?.slice(0,7)<=month&&e.event_date<=today);
   const scopedEvents=periodEvents.filter(e=>eventInLevel(e,selectedLevel,lookup));
   const entries=scopedEvents.flatMap(e=>matchingRecords(e,selectedLevel,lookup));
   const inferred=scopedEvents.reduce((total,e)=>total+matchingRecords(e,selectedLevel,lookup).filter(r=>recordPlacement(e,r,lookup).inferred).length,0);
