@@ -87,7 +87,7 @@ function PublicSummary({totals,period}:{totals:Record<string,number>;period:stri
   const statuses=[{key:'hadir',label:'Hadir',tone:'green'},{key:'izin',label:'Izin',tone:'amber'},{key:'alpa',label:'Alpa',tone:'red'},{key:'belum',label:'Belum dicatat',tone:'neutral'}];
   return <>
     <section aria-label="Statistik presensi" className="publicStatGrid">
-      <article className="publicStat publicStatMeeting"><span>Pertemuan</span><strong>{number.format(totals.pertemuan)}</strong><small>Kegiatan dalam periode</small></article>
+      <article className="publicStat publicStatMeeting"><span>Pertemuan</span><strong>{number.format(totals.pertemuan)}</strong><small>Kegiatan hingga hari ini (WIB)</small></article>
       {statuses.map(x=><article key={x.key} className={'publicStat publicStat-'+x.tone}><span><i/>{x.label}</span><strong>{number.format(totals[x.key])}</strong><small>{percent(totals[x.key],total)} dari catatan</small></article>)}
     </section>
     <div className="publicAnalysis">
@@ -96,7 +96,7 @@ function PublicSummary({totals,period}:{totals:Record<string,number>;period:stri
       </section>
       <section className="simPanel publicCoverage"><div className="simPanelTitle"><div><h2>Tingkat kehadiran</h2><p>Dari status yang sudah dicatat</p></div></div><strong className="publicBigRate">{percent(totals.hadir,known)}</strong><div className="publicRateTrack"><span style={{width:(known?totals.hadir/known*100:0)+'%'}}/></div><p>{number.format(totals.hadir)} hadir dari {number.format(known)} status terisi.</p><div className="publicCoverageDivider"/><h3>Kelengkapan pencatatan</h3><strong>{percent(known,total)}</strong><p>{number.format(totals.belum)} catatan belum diisi; tidak dihitung sebagai Alpa.</p></section>
     </div>
-    <p className="publicMethod">Angka dihitung per catatan presensi, bukan jumlah orang unik. Persentase kehadiran = Hadir ÷ (Hadir + Izin + Alpa).</p>
+    <p className="publicMethod">Kegiatan setelah hari ini (WIB) belum masuk ringkasan berjalan. Angka dihitung per catatan presensi, bukan jumlah orang unik. Persentase kehadiran = Hadir ÷ (Hadir + Izin + Alpa).</p>
   </>;
 }
 export default function Home(){
@@ -122,7 +122,7 @@ export default function Home(){
       try{
         const signed=loggedIn;
         const q=new URLSearchParams({month,span:String(span)});
-        if(level)q.set('level_id',level);
+        if(signed&&level)q.set('level_id',level);
         const response=await fetch((signed?'/api/dashboard':'/api/public/recap')+'?'+q.toString(),{cache:'no-store',signal:controller.signal});
         const result=await response.json();
         if(!response.ok)throw new Error(result.error||'Ringkasan belum dapat dimuat.');
@@ -192,7 +192,7 @@ export default function Home(){
       <div className="simStats">
         <StatCard href={loggedIn?"/presensi/rekap":"/rekap?tab=presensi"} icon={<CheckCircle2 size={22}/>} tone="blue" label="Rata-rata Kehadiran" value={pct(attendance?.percentage)} detail={attendance?.total?number.format(attendance.total)+' status telah diisi':'Belum ada presensi terisi'}/>
         <StatCard href="/database" icon={<Users size={22}/>} tone="purple" label="Anggota Aktif" value={number.format(data.members)} detail="Jumlah orang aktif, bukan jumlah presensi"/>
-        <StatCard href="/agenda" icon={<CalendarDays size={22}/>} tone="cyan" label="Sesi Pertemuan" value={number.format(attendance?.meetings||0)} detail="Jumlah sesi pada periode terpilih"/>
+        <StatCard href="/agenda" icon={<CalendarDays size={22}/>} tone="cyan" label="Sesi Pertemuan" value={number.format(attendance?.meetings||0)} detail="Jumlah sesi hingga hari ini (WIB)"/>
         <StatCard href="/jurnal" icon={<BookOpen size={22}/>} tone="green" label="Catatan Selesai" value={number.format(data.journals)} detail="Jurnal dan notulensi selesai"/>
       </div>
       <section className="simRates" aria-label="Komposisi hasil presensi">
